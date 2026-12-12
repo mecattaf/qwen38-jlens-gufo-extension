@@ -1,0 +1,27 @@
+qwen38-jlens-gufo-extension
+Copyright (c) 2026 mecattaf. Apache License 2.0 (LICENSE).
+
+This extension runs the eyes-ml Qwen3.8-27B jacobian lens on top of Gufo's own
+Qwen3.8-27B runner. UPSTREAM.md lists what was read, followed or adapted and at
+which revision. Third-party licence texts are in LICENSES/.
+
+- gufo, Copyright (c) 2026 gufo contributors (MIT, LICENSES/gufo.txt),
+  https://github.com/gufo-org/gufo, v0.41.0: the in-tree Qwen runtime is used
+  through its public <gufo/ext/...> surface (FindTextProvider, ProbeTextProvider,
+  EncodeHiddenStates), not copied.
+- gemma4-gufo-extension, Copyright (c) 2026 Francesco Moca (MIT,
+  LICENSES/gemma4.txt), https://github.com/franzmoca/gemma4-gufo-extension:
+  the extension layout and test helper, and, through gemmascope-gufo-extension,
+  the binary16 half-weight GEMM and row kernels that the device readout will
+  adapt.
+- gemmascope-gufo-extension, Copyright (c) 2026 mecattaf (MIT): the decision
+  contract layout, models.lock.json discipline and documentation layout.
+- pplx-decider-gufo-extension, Copyright (c) 2026 Conjunction Creature (MIT,
+  LICENSES/pplx-decider.txt): the decision provider registration, probe and
+  the manifest shape of a decision provider on a Qwen GGUF.
+- anthropics/jacobian-lens and the Neuronpedia jlens adaptation: the lens
+  semantics (readout softmax(W_U . norm(J_l . h_l))) are followed, no code is
+  copied.
+- eyes-ml/Qwen3.8-27B_jacobian-lens (Apache-2.0) and Qwen/Qwen3.8-27B
+  (Apache-2.0): the lens weights and the base model. Neither is re-hosted;
+  models.lock.json pins revisions and digests.

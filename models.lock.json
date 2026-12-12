@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "models": {
+    "qwen38-27b-jlens-q8": {
+      "weights": {
+        "source": {
+          "hf": "unsloth/Qwen3.8-27B-GGUF",
+          "revision": "ce331efc48d5722b4b8041f72793e530eae18d9b"
+        },
+        "include": [
+          "Qwen3.8-27B-UD-Q8_K_XL.gguf"
+        ],
+        "exclude": [],
+        "files": [
+          {
+            "path": "Qwen3.8-27B-UD-Q8_K_XL.gguf",
+            "size": 31457991680,
+            "sha256": "af36ecb6b5db1407953345b746c14ac93f0657dda413910b4348683a2d990377"
+          }
+        ]
+      },
+      "lens": {
+        "source": {
+          "hf": "eyes-ml/Qwen3.8-27B_jacobian-lens",
+          "revision": "f8608c19b441f605d87ce46b80184f3774d75f2c"
+        },
+        "include": [
+          "Qwen3.8-27B_jacobian_lens.pt"
+        ],
+        "exclude": [],
+        "files": [
+          {
+            "path": "Qwen3.8-27B_jacobian_lens.pt",
+            "size": 3303033664,
+            "sha256": "6b51f369e45a68b7eb775081ba5d195bb41360fb2abd15b0ab5b49881b638d49"
+          }
+        ]
+      }
+    },
+    "qwen38-27b-jlens-q4": {
+      "weights": {
+        "source": {
+          "hf": "unsloth/Qwen3.8-27B-GGUF",
+          "revision": "ce331efc48d5722b4b8041f72793e530eae18d9b"
+        },
+        "include": [
+          "Qwen3.8-27B-UD-Q4_K_XL.gguf"
+        ],
+        "exclude": [],
+        "files": [
+          {
+            "path": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+            "size": 17659407264,
+            "sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
+          }
+        ]
+      },
+      "lens": {
+        "source": {
+          "hf": "eyes-ml/Qwen3.8-27B_jacobian-lens",
+          "revision": "f8608c19b441f605d87ce46b80184f3774d75f2c"
+        },
+        "include": [
+          "Qwen3.8-27B_jacobian_lens.pt"
+        ],
+        "exclude": [],
+        "files": [
+          {
+            "path": "Qwen3.8-27B_jacobian_lens.pt",
+            "size": 3303033664,
+            "sha256": "6b51f369e45a68b7eb775081ba5d195bb41360fb2abd15b0ab5b49881b638d49"
+          }
+        ]
+      }
+    }
+  }
+}

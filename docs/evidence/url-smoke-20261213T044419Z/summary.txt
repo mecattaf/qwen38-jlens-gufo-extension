@@ -1,0 +1,4 @@
+hs ready=1
+hs lens http=200
+stock ready=1
+stock lens http=200

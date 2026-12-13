@@ -1,0 +1,9 @@
+provider qwen27-q4 layers=64 width=5120 prompts=8 create 9.86 s
+wiki-1: [19][64][5120] encode 2.921 s -> $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts/wiki-1.npy
+wiki-2: [27][64][5120] encode 3.125 s -> $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts/wiki-2.npy
+wiki-3: [19][64][5120] encode 2.904 s -> $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts/wiki-3.npy
+wiki-4: [18][64][5120] encode 2.800 s -> $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts/wiki-4.npy
+code-1: [28][64][5120] encode 2.911 s -> $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts/code-1.npy
+code-2: [30][64][5120] encode 3.061 s -> $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts/code-2.npy
+multi-1: [28][64][5120] encode 3.135 s -> $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts/multi-1.npy
+chatml-1: [24][64][5120] encode 2.964 s -> $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts/chatml-1.npy

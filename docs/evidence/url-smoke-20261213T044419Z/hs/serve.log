@@ -1,0 +1,9 @@
+2026-12-13 06:06:04 [INFO] [gpu] event=queue_budget kind=decision observed=0 budget=8 expected_max=5 cap=runtime
+2026-12-13 06:06:04 [INFO] [loader] event=load_started kind=decision artifact=$L/gufoext-qwen38-27b-ud-q4-k-xl-gguf/Qwen3.8-27B-UD-Q4_K_XL.gguf rss_mib=136 host_available_mib=96253
+2026-12-13 06:09:15 [INFO] [loader] event=load_completed kind=decision elapsed_ms=191010 monotonic_us=20102942866 model=qwen3.8-27b-jlens context_tokens=8192 rss_mib=2773 host_available_mib=73321 gpu_device_used_mib=28744 gpu_device_total_mib=131072
+2026-12-13 06:09:15 [INFO] [server] event=listening monotonic_us=20102945140 address=http://127.0.0.1:18772 max_connections=16 max_body_bytes=8388608
+2026-12-13 06:09:15 [INFO] [http] request=r2 event=received method=POST path=/v1/systemone body_bytes=13
+2026-12-13 06:09:15 [INFO] [http] request=r2 event=completed method=POST path=/v1/systemone status=200 duration_ms=0.3 outcome=completed rss_mib=2774 host_available_mib=73322
+2026-12-13 06:09:15 [INFO] [http] request=r3 event=received method=POST path=/v1/systemone body_bytes=111
+2026-12-13 06:09:17 [INFO] [http] request=r3 event=completed method=POST path=/v1/systemone status=200 duration_ms=1943.2 outcome=completed rss_mib=2959 host_available_mib=72340
+2026-12-13 06:09:17 [INFO] [server] event=shutdown_requested signal=15

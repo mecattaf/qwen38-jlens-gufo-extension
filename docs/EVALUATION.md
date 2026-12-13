@@ -103,7 +103,7 @@ Kit jobs and their copied files: [evidence/](evidence/). All gates used the thre
 | G1 | `qwen38-lens-small-20261213T022023Z`, `jlens_readout_probe`, head from the Q8 GGUF | 12,159 lens rows + 193 anchor rows | top-1 1.0000, mean top-10 Jaccard 0.99999, mean abs delta logprob 2.2e-5 nat; anchor row equals the fp32 reference anchor row at 1.0000 | passes |
 | G3, Q8 | `qwen38-lens-all-20261213T025956Z/q8-hs`, `gufo serve decision`, raw text input | 9,071 (layers 16 to 62); 12,159 (all) | layers 16 to 62: top-1 0.9786, Jaccard 0.9676, abs delta logprob 0.025; all layers: 0.9768, 0.9664, 0.027; worst layer top-1 0.948 (layers 15 and 50); anchor against the model's own bf16 top-1 0.9845 | passes (0.85, 0.70, 0.95) |
 | G3, Q4 | same job, `q4-hs` | same | layers 16 to 62: top-1 0.9355, Jaccard 0.9045, 0.088; all layers 0.9284, 0.9008; worst layer top-1 0.870 (layers 1 and 15); anchor 0.9637 | passes the Q4 model-id gate (0.75, 0.60) |
-| G2 | `qwen38-lens-g2-20261213T034252Z` | none | the capture tool stopped at provider registration before any GPU work; fixed, rerun queued ([STATUS](STATUS.md), "Gate G2") | not run |
+| G2 | `qwen38-lens-g2-20261213T043145Z`, `tools/host/qwen_hidden_states_dump.cpp` in the patched host tree | 193 positions x 64 layers, Q8 and Q4 | lowest per-layer mean cosine: Q8 0.99978 (layer 60), Q4 0.99651 (layer 59). Earlier attempt `...034252Z` stopped before any GPU work ([STATUS](STATUS.md), "Gate G2") | passes (0.98) |
 | host | `qwen38-lens-host-test-20261213T022347Z` | n/a | `[63]` and the last block of a 7-layer request bit-identical to the default; chunked order kept | passes |
 
 On the stock host (Q4), the anchor agrees with the bf16 model's top-1 at 0.9637, the same figure as on the patched host,

@@ -32,6 +32,7 @@ The derived plan figure was about 36 GiB on the device for Q8 and 23.5 GiB for Q
 | Rows per second over the 8 requests (12,352 rows) | **511** | 502 | same |
 | Anchor-only request, every position, stock host | n/a | mean 0.27 s | same, `q4-stock` |
 | Device readout alone (G1 probe), reference activations, 1,152 to 1,920 rows per prompt | 0.69 to 1.59 s per prompt once the lens is resident (the first prompt took 34 s while the lens was read in) | n/a | `qwen38-lens-small-20261213T022023Z`, `g1-probe.log` |
+| `EncodeHiddenStates` for all 64 layers (13 prompt passes), 18 to 30 tokens, no lens | 2.8 to 3.1 s per prompt | 2.6 to 3.1 s per prompt | `qwen38-lens-g2-20261213T043145Z`, `*/capture.log` |
 | First lens request in a process with the lens file not in the page cache | 40.4 s (lens read over the network inside the job) | 3.9 s (lens cached) | `decide.err`, same job |
 
 The patched host captures at most 5 decoder layers per prompt pass. A request for all 64 layers therefore runs 13 passes, and

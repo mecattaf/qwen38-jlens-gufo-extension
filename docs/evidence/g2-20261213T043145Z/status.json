@@ -1,0 +1,10 @@
+{
+ "step": "qwen38-lens-g2",
+ "rc": 0,
+ "started": "2026-12-13T04:31:45Z",
+ "ended": "2026-12-13T05:18:43Z",
+ "peak_gtt": 32357412864,
+ "min_avail_kib": 66978232,
+ "contention": false,
+ "note": "payload finished"
+}

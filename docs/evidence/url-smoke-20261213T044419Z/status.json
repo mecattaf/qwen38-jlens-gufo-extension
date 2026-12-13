@@ -1,0 +1,10 @@
+{
+ "step": "qwen38-url-smoke",
+ "rc": 0,
+ "started": "2026-12-13T04:44:19Z",
+ "ended": "2026-12-13T05:09:26Z",
+ "peak_gtt": 21695090688,
+ "min_avail_kib": 73945328,
+ "contention": false,
+ "note": "payload finished"
+}

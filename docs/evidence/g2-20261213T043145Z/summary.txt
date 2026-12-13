@@ -1,0 +1,4 @@
+q8 capture rc=0
+q8 g2 compare rc=0
+q4 capture rc=0
+q4 g2 compare rc=0

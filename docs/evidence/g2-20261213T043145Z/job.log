@@ -1,0 +1,8 @@
+job qwen38-lens-g2 start 2026-12-13T04:31:45Z lane=gpu payload=$K/payloads/qwen38-lens-g2.sh max=1500 need=34GiB wait=3600s
+waiting: in line behind muse-gpu-u3 (04:31:45Z)
+waiting: the lane is in use (05:10:10Z)
+admitted: slot=gpu need=34GiB running cpu jobs=38GiB device share=0GiB at 05:12:03Z
+q8 capture rc=0
+q8 g2 compare rc=0
+q4 capture rc=0
+q4 g2 compare rc=0

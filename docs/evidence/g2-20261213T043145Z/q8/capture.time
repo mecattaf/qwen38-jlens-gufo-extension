@@ -1,0 +1,23 @@
+	Command being timed: "$R/host/build-v041/tests/models/qwen/qwen_hidden_states_dump --gguf $L/gufoext-qwen38-27b-ud-q8-k-xl-gguf/Qwen3.8-27B-UD-Q8_K_XL.gguf --prompts $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts/prompts.txt --out-dir $K/out/qwen38-lens-g2-20261213T043145Z/q8/acts"
+	User time (seconds): 31.90
+	System time (seconds): 10.31
+	Percent of CPU this job got: 123%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:34.14
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1328788
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 62804
+	Minor (reclaiming a frame) page faults: 668731
+	Voluntary context switches: 64195
+	Involuntary context switches: 664
+	Swaps: 0
+	File system inputs: 61486240
+	File system outputs: 612016
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

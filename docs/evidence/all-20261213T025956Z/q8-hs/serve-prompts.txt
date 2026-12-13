@@ -1,0 +1,10 @@
+info status=200
+wiki-1: 1216 rows in 3.02 s
+wiki-2: 1728 rows in 3.17 s
+wiki-3: 1216 rows in 2.78 s
+wiki-4: 1152 rows in 2.74 s
+code-1: 1792 rows in 3.26 s
+code-2: 1920 rows in 3.22 s
+multi-1: 1792 rows in 3.07 s
+chatml-1: 1536 rows in 2.91 s
+{"requests": 8, "failed": 0, "token_id_mismatch": [], "mean_seconds": 3.0203216637498826}

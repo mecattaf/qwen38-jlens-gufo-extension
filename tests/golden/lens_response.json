@@ -1,0 +1,1 @@
+{"tokens":[{"id":15,"text":"Hello"},{"id":16,"text":", \"world\"\n"}],"anchor_layer":4,"readout":[{"layer":1,"position":1,"top":[{"id":7,"token":"tok7","logit":2.5,"logprob":-0.1},{"id":3,"token":"tok3","logit":0.1,"logprob":-2.4999998}]},{"layer":4,"position":1,"top":[{"id":9,"token":"tok9","logit":-1e-07,"logprob":0}]}]}

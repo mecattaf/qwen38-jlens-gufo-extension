@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "name": "qwen38_jlens",
+  "version": "0.1.0",
+  "api_version": ">= 0.3.76",
+  "entry": "qwen38_jlens_register",
+  "registration_target": "gufo_qwen38_jlens",
+  "depends": [
+    "qwen"
+  ],
+  "platforms": [
+    "linux"
+  ],
+  "providers": [
+    {
+      "id": "qwen38-jlens",
+      "capability": "decision",
+      "keys": [
+        "gguf:qwen27"
+      ],
+      "model_ids": [
+        "qwen3.8-27b-jlens"
+      ],
+      "target": "gufo_qwen38_jlens_hip",
+      "entry": "qwen38_jlens_provider_register"
+    }
+  ],
+  "options": [
+    {
+      "name": "--lens",
+      "type": "path",
+      "commands": [
+        "decide",
+        "serve decision"
+      ],
+      "providers": [
+        "qwen38-jlens"
+      ],
+      "help": "Qwen3.8-27B jacobian lens file (Qwen3.8-27B_jacobian_lens.pt); default: beside the model"
+    }
+  ],
+  "targets": {
+    "gufo_qwen38_jlens": {
+      "requires": []
+    },
+    "gufo_qwen38_jlens_qwen": {
+      "requires": []
+    },
+    "gufo_qwen38_jlens_hip": {
+      "requires": [
+        "hip"
+      ]
+    },
+    "qwen38_jlens_hip_readout_test": {
+      "requires": [
+        "hip",
+        "testing"
+      ],
+      "role": "test"
+    },
+    "jlens_readout_probe": {
+      "requires": [
+        "hip",
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_qwen_source_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_qwen_decider_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_qwen_head_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_qwen_tokenizer_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_core_pt_reader_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_core_lens_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_core_negative_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_core_readout_ref_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_core_contract_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_core_real_file_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    }
+  },
+  "licenses": [
+    "LICENSE",
+    "NOTICE",
+    "LICENSES/gufo.txt",
+    "LICENSES/gemma4.txt",
+    "LICENSES/pplx-decider.txt"
+  ],
+  "production_paths": {
+    "include": [
+      "src/",
+      "extension.*",
+      "models.lock.json"
+    ],
+    "exclude": [
+      "tests/",
+      "docs/",
+      "tools/"
+    ]
+  },
+  "license": "Apache-2.0 AND MIT",
+  "docs": {
+    "title": "Qwen3.8-27B jacobian lens",
+    "inputs": "Qwen3.8-27B GGUF (UD-Q8_K_XL or UD-Q4_K_XL) and the eyes-ml jacobian lens file; text or tokens per request",
+    "guide": "docs/CONTRACT.md"
+  },
+  "models": [
+    {
+      "id": "qwen38-27b-jlens-q8",
+      "provider": "qwen38-jlens",
+      "license": "apache-2.0",
+      "description": "Qwen3.8 27B (UD-Q8_K_XL GGUF) with the eyes-ml jacobian lens, read out on the GPU",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "source": {
+            "hf": "unsloth/Qwen3.8-27B-GGUF",
+            "revision": "ce331efc48d5722b4b8041f72793e530eae18d9b"
+          },
+          "include": [
+            "Qwen3.8-27B-UD-Q8_K_XL.gguf"
+          ]
+        },
+        {
+          "role": "lens",
+          "option": "--lens",
+          "install": "default",
+          "source": {
+            "hf": "eyes-ml/Qwen3.8-27B_jacobian-lens",
+            "revision": "f8608c19b441f605d87ce46b80184f3774d75f2c"
+          },
+          "include": [
+            "Qwen3.8-27B_jacobian_lens.pt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "qwen38-27b-jlens-q4",
+      "provider": "qwen38-jlens",
+      "license": "apache-2.0",
+      "description": "Qwen3.8 27B (UD-Q4_K_XL GGUF) with the eyes-ml jacobian lens, read out on the GPU",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "source": {
+            "hf": "unsloth/Qwen3.8-27B-GGUF",
+            "revision": "ce331efc48d5722b4b8041f72793e530eae18d9b"
+          },
+          "include": [
+            "Qwen3.8-27B-UD-Q4_K_XL.gguf"
+          ]
+        },
+        {
+          "role": "lens",
+          "option": "--lens",
+          "install": "default",
+          "source": {
+            "hf": "eyes-ml/Qwen3.8-27B_jacobian-lens",
+            "revision": "f8608c19b441f605d87ce46b80184f3774d75f2c"
+          },
+          "include": [
+            "Qwen3.8-27B_jacobian_lens.pt"
+          ]
+        }
+      ]
+    }
+  ],
+  "test_labels": [
+    "qwen38_jlens"
+  ]
+}

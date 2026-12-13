@@ -1,0 +1,6 @@
+plain: max |logit - ref| = 2.256e-06, max |logprob - ref| = 1.863e-06
+output_scale: max |logit - ref| = 9.084e-07, max |logprob - ref| = 1.176e-06
+softcap: max |logit - ref| = 2.630e-07, max |logprob - ref| = 1.043e-06
+scale+softcap: max |logit - ref| = 3.892e-07, max |logprob - ref| = 9.723e-07
+chunk7_lru1: max |logit - ref| = 2.630e-07, max |logprob - ref| = 1.043e-06
+PASS

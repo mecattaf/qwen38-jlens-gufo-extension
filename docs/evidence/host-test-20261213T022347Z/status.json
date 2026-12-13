@@ -1,0 +1,10 @@
+{
+ "step": "qwen38-lens-host-test",
+ "rc": 0,
+ "started": "2026-12-13T02:23:47Z",
+ "ended": "2026-12-13T02:47:09Z",
+ "peak_gtt": 25761452032,
+ "min_avail_kib": 84664992,
+ "contention": false,
+ "note": "payload finished"
+}

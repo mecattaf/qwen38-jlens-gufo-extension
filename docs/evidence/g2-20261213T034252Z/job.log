@@ -1,0 +1,13 @@
+job qwen38-lens-g2 start 2026-12-13T03:42:52Z lane=gpu payload=$K/payloads/qwen38-lens-g2.sh max=1500 need=34GiB wait=3600s
+waiting: in line behind clef2-all (03:42:52Z)
+waiting: in line behind muse-gpu-u1 (03:43:22Z)
+waiting: in line behind muse-lens-u2 (03:50:04Z)
+waiting: in line behind med2-gpu-5-serve-parity (03:53:13Z)
+waiting: the lane is in use (03:55:14Z)
+waiting: in line behind muse-gpu-u2 (03:57:14Z)
+waiting: in line behind muse-lens-u2 (04:18:43Z)
+waiting: the lane is in use (04:19:53Z)
+$K/gpu_job.sh: line 57: $K/want.gpu: No such file or directory
+admitted: slot=gpu need=34GiB running cpu jobs=16GiB device share=0GiB at 04:20:44Z
+q8 capture rc=2
+q4 capture rc=2

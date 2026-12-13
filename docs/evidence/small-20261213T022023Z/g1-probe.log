@@ -1,0 +1,8 @@
+wrote 1536 rows to $K/out/qwen38-lens-small-20261213T022023Z/g1-run/g1/chatml-1.json (create 0.16 s, run 0.94 s)
+wrote 1792 rows to $K/out/qwen38-lens-small-20261213T022023Z/g1-run/g1/code-1.json (create 0.23 s, run 1.31 s)
+wrote 1920 rows to $K/out/qwen38-lens-small-20261213T022023Z/g1-run/g1/code-2.json (create 0.27 s, run 1.59 s)
+wrote 1792 rows to $K/out/qwen38-lens-small-20261213T022023Z/g1-run/g1/multi-1.json (create 0.21 s, run 1.09 s)
+wrote 1216 rows to $K/out/qwen38-lens-small-20261213T022023Z/g1-run/g1/wiki-1.json (create 0.95 s, run 33.97 s)
+wrote 1728 rows to $K/out/qwen38-lens-small-20261213T022023Z/g1-run/g1/wiki-2.json (create 0.17 s, run 0.88 s)
+wrote 1216 rows to $K/out/qwen38-lens-small-20261213T022023Z/g1-run/g1/wiki-3.json (create 0.15 s, run 0.69 s)
+wrote 1152 rows to $K/out/qwen38-lens-small-20261213T022023Z/g1-run/g1/wiki-4.json (create 0.14 s, run 0.70 s)

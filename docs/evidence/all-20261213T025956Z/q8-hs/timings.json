@@ -1,0 +1,64 @@
+{
+ "requests": 8,
+ "failed": 0,
+ "token_id_mismatch": [],
+ "mean_seconds": 3.0203216637498826,
+ "timings": [
+  {
+   "prompt": "wiki-1",
+   "seconds": 3.017254548998608,
+   "rows": 1216,
+   "rows_per_s": 403.01538377117583,
+   "tokens": 19
+  },
+  {
+   "prompt": "wiki-2",
+   "seconds": 3.1655954950001615,
+   "rows": 1728,
+   "rows_per_s": 545.8688587121305,
+   "tokens": 27
+  },
+  {
+   "prompt": "wiki-3",
+   "seconds": 2.7757694290012296,
+   "rows": 1216,
+   "rows_per_s": 438.0767319126856,
+   "tokens": 19
+  },
+  {
+   "prompt": "wiki-4",
+   "seconds": 2.741055984999548,
+   "rows": 1152,
+   "rows_per_s": 420.2759835276367,
+   "tokens": 18
+  },
+  {
+   "prompt": "code-1",
+   "seconds": 3.259555865000948,
+   "rows": 1792,
+   "rows_per_s": 549.7681506984936,
+   "tokens": 28
+  },
+  {
+   "prompt": "code-2",
+   "seconds": 3.224864441999671,
+   "rows": 1920,
+   "rows_per_s": 595.3738628497042,
+   "tokens": 30
+  },
+  {
+   "prompt": "multi-1",
+   "seconds": 3.071028076999937,
+   "rows": 1792,
+   "rows_per_s": 583.517947432962,
+   "tokens": 28
+  },
+  {
+   "prompt": "chatml-1",
+   "seconds": 2.9074494679989584,
+   "rows": 1536,
+   "rows_per_s": 528.2980897539542,
+   "tokens": 24
+  }
+ ]
+}

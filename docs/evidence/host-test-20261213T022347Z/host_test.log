@@ -1,0 +1,4 @@
+layer selection: layers=64 spread blocks=7
+GUFO_QWEN_HIDDEN_REFERENCE unset: reference comparison skipped
+positive rows=24 empty rows=10 chunked rows=4104 width=5120
+Qwen hidden-state checks passed.

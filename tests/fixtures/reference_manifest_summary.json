@@ -1,0 +1,54 @@
+{
+ "versions": {
+  "python": "3.13.16",
+  "torch": "2.14.1",
+  "numpy": "2.5.3",
+  "transformers": "5.17.0",
+  "safetensors": "0.8.0"
+ },
+ "readout": {
+  "units_done": 193,
+  "units_total": 193,
+  "complete": true,
+  "orientation_check": {
+   "layer": 62,
+   "positions_checked": 193,
+   "J_at_h_top1_equals_model_final_top1": 0.7461139896373057,
+   "JT_at_h_top1_equals_model_final_top1": 0.29015544041450775,
+   "anchor_row_top1_equals_model_final_top1": 0.9792746113989638,
+   "documented": "J @ h"
+  },
+  "readout_wall_s": 122.4,
+  "norm_weight_name": "model.language_model.norm.weight",
+  "lm_head_name": "lm_head.weight",
+  "vocab": 248320
+ },
+ "orientation_check": {
+  "layer": 62,
+  "positions_checked": 193,
+  "J_at_h_top1_equals_model_final_top1": 0.7461139896373057,
+  "JT_at_h_top1_equals_model_final_top1": 0.29015544041450775,
+  "anchor_row_top1_equals_model_final_top1": 0.9792746113989638,
+  "documented": "J @ h"
+ },
+ "orientation_cosine_all_positions": {
+  "layer": 62,
+  "positions": 193,
+  "mean_cos_J_h_vs_h63": 0.8766791684639886,
+  "mean_cos_JT_h_vs_h63": 0.2681479503453704
+ },
+ "sha256": {
+  "final_logits_top32.json": "277fb5a766af0cdc28848e2df6a7a65b149c90d8ec21a58aa82f53304b78954c",
+  "forward_info.json": "dedd38960e296b860acb0e8a221b17ce2b675f8c7d552e80f2f1afe6393bdcde",
+  "h_fp32/chatml-1.npy": "d0be22aea0594dba1fe96a9c0e556dbbe5076d9341bf1325b5bc04b2b586ed0e",
+  "h_fp32/code-1.npy": "a3de4fb3b1859e8e4fd9d9fc73781f80c073e0900390934268cd4c291a3b7fb0",
+  "h_fp32/code-2.npy": "4cef0a6e1ce6a29b97da555ce7597a6a4015867e2a3f74ed64a659e5ae7f0a12",
+  "h_fp32/multi-1.npy": "08280d84e9cd374b470fb39cdba461ef525b34034ccf48708e394cc93f3542c7",
+  "h_fp32/wiki-1.npy": "413c2a953e54f7633aa104de42eaba164c9ff2211ef3c10a8cd3adb7f8bf50bf",
+  "h_fp32/wiki-2.npy": "64644c40bb2f2ae359d11129c483eab35cb74f1a81bb20190528955bb88ea5e0",
+  "h_fp32/wiki-3.npy": "f21521042400f5b7ae31593ce72729158feab62251910372eb022d327a5b6606",
+  "h_fp32/wiki-4.npy": "6383f6878af3602be0afbced5d9ff3bd926ff1380edc9e8737139fcef3ff21b1",
+  "reference_readout.json": "14aa0d0ef16e37916849643b7a93349537dea5ea08c29ae4dc35f2ea0f9db184",
+  "reference_readout.jsonl": "50d11ee9efe0015028f0351cd71de2648b8162de6d778d99093d9dba59f11912"
+ }
+}

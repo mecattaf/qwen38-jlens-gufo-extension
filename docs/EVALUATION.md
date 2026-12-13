@@ -32,23 +32,21 @@ Readout per row: `y = J_l @ h_l` (fp32 from the fp16 J), RMSNorm with eps 1e-6 a
 (fp32 from the bf16 weight), `logprob = z - logsumexp(z)`; the anchor row uses `y = h_63`.
 Kit step output (job log, memory trace) is under `/var/tmp/extension-tests/gpu-kit/out/qwen38-lens-ref-<utc>/`.
 
-### Coverage of the reference readout (deviation, see the plan's Deviations section)
+### Coverage of the reference readout
 
-A full fp32 readout of every (prompt, position, layer) is about 3e16 flops (about 12.6k rows x 248,320 x 5,120 x 2), hours on
-the CPU, and does not fit the 40-minute lane. `h_fp32` and `final_logits_top32.json` cover **every** position. The readout is
-computed unit by unit, a unit being one (prompt, position) with all 63 source layers plus the anchor, in the priority order:
-the last position of every prompt first, then the middle, quarter and three-quarter positions, then the rest, under a time
-budget (`--readout-budget-s`). `MANIFEST.json` `readout.units_done / units_total` says how far it got; `reference_readout.jsonl`
-is append-only and the stage is resumable (`STAGE=readout` payload run, or a second kit job). `tools/eval/compare.py` only
-scores the rows present in both files and prints the counts. G1 therefore covers the units done (always all 64 layers of
-each).
+Complete: all 8 prompts, every position (193 units, each with all 63 source layers plus the anchor row). The tool is built
+to degrade under a time budget (`--readout-budget-s`: units in priority order, last position of every prompt first,
+append-only `reference_readout.jsonl`, resumable with `STAGE=readout`), because the plan estimated hours of CPU time; the
+measured cost was 0.3 s per unit (65 rows x 248,320 x 5,120 fp32 GEMM), 122 s for all 193. `MANIFEST.json`
+`readout.units_done / units_total` says whether a run was complete. `tools/eval/compare.py` only scores rows present in both
+files and prints the counts.
 
 ### Orientation self-check
 
 At layer 62 on the units done: the fraction whose top-1 under `J @ h` and under `J.T @ h` equals the model's own final top-1,
 plus, over all positions, the mean cosine of `J @ h_62` and `J.T @ h_62` with `h_63`. Both are in `MANIFEST.json`
 (`orientation_check`, `orientation_cosine_all_positions`). The documented orientation is `J @ h`, which is what jlens does
-(`lens.py:143` `residual @ J.T`). The result is written into the section "Measured" below once the capture ran.
+(`lens.py:143` `residual @ J.T`). The measured result is in "Measured" below.
 
 ## Gates (plan section 1.8; proposals, a relaxed gate is reported with the measured numbers and the gate used)
 
@@ -80,4 +78,18 @@ computation done with the model's own norm and `lm_head` modules in float32.
 
 ## Measured
 
-(filled in after the capture)
+Kit job `qwen38-lens-ref`, cpu lane, 2026-12-13 (kit out dir `/var/tmp/extension-tests/gpu-kit/out/qwen38-lens-ref-20261213T004523Z/`,
+capture log inside; data in `/var/tmp/extension-tests/qwen38-jlens/ref/`). torch 2.14.1, transformers 5.17.0, python 3.13.16,
+24 threads, peak RSS 48.5 GiB. Model load 2.5 min; the first forward 597 s (page-in of the checkpoint over NFS), later prompts
+3 s each; readout 122 s for 193 units. `causal_conv1d` and `flash-linear-attention` are not installed, so transformers used
+its reference PyTorch paths for the Gated DeltaNet layers (correct, slower).
+
+- Hooks equal `hidden_states[l+1]` for l = 0..62 exactly (max abs difference 0.0); `hidden_states[64]` equals the final
+  norm of block 63's output exactly (it is post-norm; the capture uses the hook for h_63).
+- Orientation, layer 62, 193 positions: the top-1 of `J @ h_62` equals the model's own final top-1 at **0.746** of positions,
+  `J.T @ h_62` at **0.290**. Mean cosine with `h_63`: `J @ h_62` 0.877, `J.T @ h_62` 0.268. The documented orientation `J @ h`
+  (the one jlens uses) is the one that agrees.
+- Anchor row (layer 63, `y = h_63`, fp32 readout) top-1 equals the model's own bf16 final top-1 at 0.979 of positions (the
+  difference is bf16 versus fp32 head arithmetic; a G3 anchor gate of 0.95 against the model's own logits is therefore
+  reachable but not slack-free).
+- Fixture sizes: `reference_readout.json` (top-10) 3.1 MB. The full-size files stay on compute-host (`reference_readout.json` 19 MB).

@@ -16,7 +16,7 @@ using jlens_test::Throws;
 
 namespace {
 
-Value J(const std::string& text) { return gufo::json::parse(text); }
+Value J(const std::string& text) { return jlens_test::ParseJson(text); }
 
 bool Refused(const std::string& body, const std::string& needle) {
   return Throws<std::invalid_argument>([&] { ParseRequest(J(body)); }, needle);

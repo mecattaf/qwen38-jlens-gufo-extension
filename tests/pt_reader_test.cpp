@@ -121,8 +121,8 @@ int main() {
   Expect(Refuses("\x80\x02h\x05.", "unset memo index 5"), "BINGET of an unset index refused");
   Expect(Refuses("\x80\x02K\x01K\x02.", "STOP with 2 items"), "STOP with two items refused");
   Expect(Refuses("\x80\x01}.", "unsupported pickle protocol 1"), "protocol 1 refused");
-  Expect(Refuses("\x80\x02}(K\x01s.", "odd number"), "odd SETITEM refused");
-  Expect(Refuses("\x80\x02(K\x01K\x02u.", "target is not a dict"), "SETITEMS on an int refused");
+  Expect(Refuses("\x80\x02}(K\x01u.", "odd number"), "odd SETITEM refused");
+  Expect(Refuses("\x80\x02K\x05(K\x01K\x02u.", "target is not a dict"), "SETITEMS on an int refused");
   Expect(Refuses("\x80\x02}(]K\x01u.", "neither an int nor a string"), "list as dict key refused");
   Expect(Refuses("\x80\x02t.", "no MARK"), "TUPLE without MARK refused");
   Expect(Refuses("\x80\x02(\x85.", "stack underflow"), "TUPLE1 with a mark but no item refused");

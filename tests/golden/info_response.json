@@ -1,0 +1,1 @@
+{"op":"info","contract":"jlens/1","lens":{"d_model":5120,"n_prompts":4096,"source_layers":[0,1,2,3],"anchor_layer":4},"base":{"file":"base-Q8.gguf","quantization":"Q8_K_XL"},"layer_select":true,"limits":{"max_tokens":512,"max_cells":16384,"max_top_k":64,"default_top_k":10}}

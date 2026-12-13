@@ -50,7 +50,7 @@ echo "decide rc=$?" >> env.txt
 SPID=$!
 t0=$(date +%s.%N); ready=0
 for i in $(seq 1800); do
-  curl -fsS --max-time 2 "http://127.0.0.1:$PORT/ready" > /dev/null 2>&1 && { ready=1; break; }
+  "${CURL:-curl}" -fsS --max-time 2 "http://127.0.0.1:$PORT/ready" > /dev/null 2>&1 && { ready=1; break; }
   kill -0 $SPID 2>/dev/null || break
   sleep 1
 done
@@ -63,7 +63,7 @@ if [ "$ready" = 1 ]; then
   grep -E '^(VmHWM|VmRSS)' /proc/$SPID/status >> env.txt 2>/dev/null
   if [ "$HOSTV" = stock ]; then
     # Step 8: the documented error for a source layer on a stock host.
-    curl -sS "http://127.0.0.1:$PORT/v1/systemone" -H 'Content-Type: application/json' \
+    "${CURL:-curl}" -sS "http://127.0.0.1:$PORT/v1/systemone" -H 'Content-Type: application/json' \
       -d '{"op":"lens","text":"The Amazon River","layers":[20],"positions":"last","top_k":5}' > stock-source-layer.json 2>&1
   else
     "$PY" -I "$EXT/tools/eval/compare.py" --ref "$R/ref" --readout readout.jsonl > g3-compare.json 2> g3-compare.err

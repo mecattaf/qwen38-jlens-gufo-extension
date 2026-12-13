@@ -47,6 +47,20 @@
       "requires": [
         "hip"
       ]
+    },
+    "qwen38_jlens_hip_readout_test": {
+      "requires": [
+        "hip",
+        "testing"
+      ],
+      "role": "test"
+    },
+    "jlens_readout_probe": {
+      "requires": [
+        "hip",
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "licenses": [

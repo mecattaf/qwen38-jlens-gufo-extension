@@ -22,6 +22,9 @@ gufo_extension_target(
 gufo_extension_target(
   NAME gufo_qwen38_jlens_qwen
   SOURCES
+    src/jlens/contract.cpp
+    src/jlens/lens.cpp
+    src/jlens/pt_reader.cpp
     src/qwen38/decider.cpp
     src/qwen38/head_gguf.cpp
     src/qwen38/prompt.cpp
@@ -190,19 +193,38 @@ if(TARGET qwen38_jlens_hip_readout_test)
   endif()
 endif()
 
-set(_jlens_probe_sources tools/jlens_readout_probe.cpp)
-set(_jlens_probe_ready TRUE)
-foreach(_dep src/jlens/lens.cpp src/qwen38/head_gguf.cpp)
-  if(EXISTS "${GUFO_EXTENSION_BUILD_ROOT}/${_dep}")
-    list(APPEND _jlens_probe_sources ${_dep})
-  else()
-    set(_jlens_probe_ready FALSE)
+# The gate-G1 probe: LensFile and LoadQwenHead come from the Qwen-side library.
+gufo_extension_target(
+  NAME jlens_readout_probe
+  SOURCES tools/jlens_readout_probe.cpp
+  LINK_LIBRARIES gufo_qwen38_jlens_qwen gufo_qwen38_jlens_hip gufo_ext_hip gufo_ext_runtime
+)
+
+# CPU tests of the base-agnostic lens code (jlens-core). The scalar reference
+# readout is compiled into test targets only; the provider never links it.
+# `real_file` skips (77) without a path; QWEN38_JLENS_REAL_LENS names one.
+set(QWEN38_JLENS_REAL_LENS "none" CACHE FILEPATH
+  "Qwen3.8-27B_jacobian_lens.pt for the qwen38_jlens real-file CPU test")
+foreach(_t pt_reader lens negative readout_ref contract real_file)
+  gufo_extension_target(
+    NAME qwen38_jlens_core_${_t}_test
+    SOURCES tests/${_t}_test.cpp src/jlens/readout_ref.cpp
+    LINK_LIBRARIES gufo_qwen38_jlens_qwen gufo_ext_runtime
+  )
+  if(TARGET qwen38_jlens_core_${_t}_test)
+    target_compile_definitions(qwen38_jlens_core_${_t}_test PRIVATE
+      JLENS_TEST_FIXTURES="${GUFO_EXTENSION_BUILD_ROOT}/tests/fixtures"
+      JLENS_TEST_GOLDEN="${GUFO_EXTENSION_BUILD_ROOT}/tests/golden")
+    target_include_directories(qwen38_jlens_core_${_t}_test PRIVATE
+      "$<BUILD_INTERFACE:${GUFO_EXTENSION_BUILD_ROOT}>")
+    add_test(NAME qwen38_jlens.core_${_t} COMMAND qwen38_jlens_core_${_t}_test)
+    set_tests_properties(qwen38_jlens.core_${_t} PROPERTIES
+      LABELS "qwen38_jlens;cpu" SKIP_RETURN_CODE 77)
   endif()
 endforeach()
-if(_jlens_probe_ready OR JLENS_PROBE_COMPILE_ONLY)
-  gufo_extension_target(
-    NAME jlens_readout_probe
-    SOURCES ${_jlens_probe_sources}
-    LINK_LIBRARIES gufo_qwen38_jlens_hip gufo_ext_hip gufo_ext_runtime
-  )
+if(TARGET qwen38_jlens_core_real_file_test AND NOT QWEN38_JLENS_REAL_LENS STREQUAL "none")
+  add_test(NAME qwen38_jlens.core_real_file_path
+    COMMAND qwen38_jlens_core_real_file_test "${QWEN38_JLENS_REAL_LENS}" --expect 63 5120)
+  set_tests_properties(qwen38_jlens.core_real_file_path PROPERTIES
+    LABELS "qwen38_jlens;cpu;external-model" SKIP_RETURN_CODE 77)
 endif()

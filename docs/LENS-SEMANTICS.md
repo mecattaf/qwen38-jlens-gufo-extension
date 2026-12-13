@@ -56,8 +56,10 @@ In numpy with the stored `[5120][5120]` row-major fp16 array `J`: `y = J.astype(
   `lens.py:49`), then handed to `unembed`, which casts it to the lm_head dtype (bf16 in the fit) before the norm.
 - `final_norm` = `model.language_model.norm` (layout `model.language_model`, NP `hf.py:135-137`), a `Qwen3_5RMSNorm`
   (`modeling_qwen3_5.py:841-855`): `x_f32 * rsqrt(mean(x_f32^2, -1) + eps) * (1 + weight_f32)`, result cast back to the input
-  dtype. **The scale is `1 + weight`, not `weight`**; the stored weight is a zero-centred delta. A GGUF converter may have
-  folded the 1 into the tensor (check `head_gguf` against these numbers: raw checkpoint `weight` vs GGUF `output_norm.weight - 1`).
+  dtype. **The scale is `1 + weight`, not `weight`**; the stored weight is a zero-centred delta. The GGUF converter has folded the 1 into the
+  tensor: on the Q4 file `output_norm.weight` equals `1 + model.language_model.norm.weight` of the bf16 checkpoint exactly
+  (5120 values, max abs difference 0; measured by qwen-source). `HeadSpec.norm_weight` therefore takes the GGUF tensor
+  as is, and `readout_ref` and `readout_hip` multiply by it without adding 1.
 - `lm_head` = `model.lm_head`, untied (`tie_word_embeddings: false`), bias-free, `[248320, 5120]`; `logits = y @ W_U.T`.
 - No `output_scale`, no softcap (the readout fields exist in `HeadSpec` for Muse-Glimmer only).
 
@@ -85,3 +87,11 @@ In `Apply` the "model logits" are `unembed(h_63)` (NP `lens.py:190-191`; AC `len
   truncated to 128 tokens (`encode(max_length=...)`, NP `hf.py:243-245`).
 - The fit ran in bf16 with gradients; `J` was averaged over valid positions and prompts, stored fp16 (`lens.py:61-71`).
 - Forward is `self._text_module(input_ids=..., use_cache=False)` (NP `hf.py:247-248`): text decoder only, no vision tower.
+
+## 6. Integration check (integrate package)
+
+Read against the code on `main`: `readout_ref.cpp` and `readout_hip.cpp` compute `y = J h` with `J` row-major
+`[out][in]` (the GEMM takes weights `[m][k]` against activations `[row][k]`), skip `J` and copy `h` for the anchor layer,
+then `y * rsqrt(mean(y^2) + eps) * norm_weight * output_scale`, then the unembedding, softcap only when set. The source
+(`source_host.cpp`) returns block outputs, layer `l` = `hidden_states[l+1]`, and layer 63 before the final norm. The
+anchor is `decoder layers - 1`. No code change was needed.

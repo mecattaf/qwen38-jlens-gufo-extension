@@ -1,0 +1,52 @@
+WARNING: https://github.com/mecattaf/qwen38-jlens-gufo-extension@c2eefe0241db72c4e7b5a5e0cebd497a04b8a125 has not been validated by the Gufo maintainers.
+It may contain malicious code, which runs while it builds and in every
+gufo command that loads it. Review the source before continuing.
+loading initial cache file $W/sdk/gufo-0.41.0-sdk/lib/gufo/sdk/profile.cmake
+-- The C compiler identification is GNU 16.2.0
+-- The CXX compiler identification is GNU 16.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /nix/store/r5ri78axx1qggkjq3vawywlzglg70b5w-gcc-wrapper-16.2.0/bin/gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /nix/store/r5ri78axx1qggkjq3vawywlzglg70b5w-gcc-wrapper-16.2.0/bin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found ICU: /nix/store/i8jf1bw06qbvb9w7apkz1zy796fnyizw-icu4c-78.3-dev/include (found version "78.3") found components: uc i18n
+-- gufo: unshipped discovered extension qwen38_jlens
+-- gufo: extension mode=discovery; included=[qwen38_jlens]; excluded=[]
+-- The HIP compiler identification is Clang 24.0.0
+-- Detecting HIP compiler ABI info
+-- Detecting HIP compiler ABI info - done
+-- Check for working HIP compiler: /nix/store/92bpbb2rmrkszhw83x63x7qzj9jsz324-rocm-toolchain/bin/clang - skipped
+-- Detecting HIP compile features
+-- Detecting HIP compile features - done
+-- Configuring done (2.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: $R/url-smoke/stock/store/.staging/build
+[0/2] Re-checking globbed directories...
+[1/19] Building HIP object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_hip.dir$R/url-smoke/stock/store/.staging/source/src/jlens/hip/readout_kernels.hip.cpp.o
+[2/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_qwen.dir$R/url-smoke/stock/store/.staging/source/src/jlens/lens.cpp.o
+[3/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens.dir$R/url-smoke/stock/store/.staging/source/src/qwen38/extension.cpp.o
+[4/19] Building HIP object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_hip.dir$R/url-smoke/stock/store/.staging/source/src/jlens/hip/half_gemm.hip.cpp.o
+[5/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens.dir$R/url-smoke/stock/store/.staging/source/src/qwen38/probe.cpp.o
+[6/19] Linking CXX static library extensions/build/qwen38_jlens/build/libgufo_qwen38_jlens.a
+[7/19] Building CXX object CMakeFiles/gufo_ext_module_qwen38_jlens.dir/extensions/gufo_ext_module_qwen38_jlens/module.cpp.o
+[8/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_hip.dir$R/url-smoke/stock/store/.staging/source/src/jlens/readout_hip.cpp.o
+[9/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_qwen.dir$R/url-smoke/stock/store/.staging/source/src/qwen38/prompt.cpp.o
+[10/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_qwen.dir$R/url-smoke/stock/store/.staging/source/src/qwen38/source_host.cpp.o
+[11/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_qwen.dir$R/url-smoke/stock/store/.staging/source/src/qwen38/head_gguf.cpp.o
+[12/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_qwen.dir$R/url-smoke/stock/store/.staging/source/src/jlens/contract.cpp.o
+[13/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_qwen.dir$R/url-smoke/stock/store/.staging/source/src/jlens/pt_reader.cpp.o
+[14/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_hip.dir$R/url-smoke/stock/store/.staging/source/src/qwen38/provider.cpp.o
+[15/19] Building CXX object extensions/build/qwen38_jlens/build/CMakeFiles/gufo_qwen38_jlens_qwen.dir$R/url-smoke/stock/store/.staging/source/src/qwen38/decider.cpp.o
+[16/19] Linking CXX static library extensions/build/qwen38_jlens/build/libgufo_qwen38_jlens_qwen.a
+[17/19] Linking HIP static library extensions/build/qwen38_jlens/build/libgufo_qwen38_jlens_hip.a
+[18/19] Linking HIP shared module extension-modules/gufo-ext-qwen38_jlens.so
+Installed qwen38_jlens 0.1.0 (https://github.com/mecattaf/qwen38-jlens-gufo-extension@c2eefe0241db72c4e7b5a5e0cebd497a04b8a125)
+install rc=0 seconds=7

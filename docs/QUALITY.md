@@ -46,7 +46,7 @@ v0.41.0 host), 2026-12-13. Every measured claim names its kit job; the job's own
 | The activation source returns the right layers and the right error on a stock host | measured | fake runner on the CPU (`qwen_source`), and on the device: patched host `layer_select:true`, stock host `layer_select:false` with the documented 400 (`evidence/all-20261213T025956Z/q4-stock/stock-source-layer.json`) |
 | The real Qwen3.8-27B runner returns `[token][layer][width]` residuals through `EncodeHiddenStates` with a layer selection: `[63]` alone is bit-identical to the default; a 7-layer request (two passes) has a last block bit-identical to the default; a middle layer's block equals that layer requested alone; a 4,104-token prompt over two prefill chunks keeps its order | measured | the host change's `qwen_text_hidden_states_test` on the Q4 GGUF, about 200 s on the device, peak GTT 25.8 GB; job `qwen38-lens-host-test-20261213T022347Z` ([evidence](evidence/host-test-20261213T022347Z/)) |
 | One prefill pass captures at most 5 layers, so all 64 layers need 13 passes: a full request (64 layers, every position, 18 to 30 tokens) takes 2.7 to 3.3 s on Q8 | measured (short prompts); 512 tokens assumed (about 16.5 s, the host change's pass-cost estimate) | `evidence/all-20261213T025956Z/q8-hs/timings.json` (CPU lane busy at the time) |
-| Quantized (Q8, Q4) activations stay close to the bf16 ones the lens was fitted on | assumed (activations); measured (readout) | G2, the per-layer activation cosine, did not produce a measurement ([STATUS](STATUS.md), "Gate G2"). G3 measures the readout of those activations: Q8 top-1 0.979, Q4 0.936 at layers 16 to 62 |
+| Quantized (Q8, Q4) activations stay close to the bf16 ones the lens was fitted on | measured | G2: lowest per-layer mean cosine Q8 0.99978, Q4 0.99651 (193 positions, all 64 layers); job `qwen38-lens-g2-20261213T043145Z` ([evidence](evidence/g2-20261213T043145Z/)) |
 
 ## Contract and provider
 
@@ -64,7 +64,7 @@ v0.41.0 host), 2026-12-13. Every measured claim names its kit job; the job's own
 | --- | --- | --- |
 | G0 | CPU: real `.pt` parses, scalar readout equals numpy, token ids equal HF, contract golden | cpu-tested (above) |
 | G1 | device readout fed the reference activations vs the reference readout | measured, passes (top-1 1.0000, Jaccard 0.99999, 2.2e-5 nat) |
-| G2 | host residuals (Q8, Q4) vs bf16, mean cosine per layer | not run: the capture stopped before any GPU work; fixed, rerun queued |
+| G2 | host residuals (Q8, Q4) vs bf16, mean cosine per layer | measured, passes (lowest Q8 0.99978, Q4 0.99651; gate 0.98) |
 | G3 | the shipped serve path vs the reference readout (layers 16 to 62), anchor top-1 | measured, passes. Q8: top-1 0.9786, Jaccard 0.9676, anchor 0.9845 (gates 0.85, 0.70, 0.95). Q4: 0.9355, 0.9045, anchor 0.9637 (Q4 gate 0.75, 0.60) |
 | host | `text_hidden_states_test`: `[63]` equals the stock result bit for bit | measured, passes |
 
@@ -80,6 +80,6 @@ v0.41.0 host), 2026-12-13. Every measured claim names its kit job; the job's own
 
 ## What was not run
 
-Gate G2 (above); a corpus-scale evaluation (the reference is 8 short prompts); `messages` input against a reference; a prompt near the 512-token
+A corpus-scale evaluation (the reference is 8 short prompts); `messages` input against a reference; a prompt near the 512-token
 limit on the device; a clean speed run with the CPU lane idle; the `gufo model install` route; the `split_activations=false`
 speed option; any NPU execution (none is intended: this extension is GPU only).

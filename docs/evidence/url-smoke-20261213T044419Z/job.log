@@ -1,0 +1,7 @@
+job qwen38-url-smoke start 2026-12-13T04:44:19Z lane=gpu payload=$K/payloads/qwen38-url-smoke.sh max=900 need=28GiB wait=3600s
+waiting: the lane is in use (04:44:39Z)
+admitted: slot=gpu need=28GiB running cpu jobs=38GiB device share=0GiB at 05:06:03Z
+hs ready=1
+hs lens http=200
+stock ready=1
+stock lens http=200

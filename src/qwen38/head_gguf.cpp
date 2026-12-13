@@ -26,14 +26,16 @@ using gufo::core::GgufTensorInfo;
   throw std::runtime_error("Qwen head: " + tensor + ": " + why);
 }
 
-const GgufTensorInfo& Require(const gufo::core::GgufReader& reader,
+// Never null. A pointer, not a reference: GCC's -Wdangling-reference takes a
+// reference result for one bound to the `name` temporary.
+const GgufTensorInfo* Require(const gufo::core::GgufReader& reader,
                               const std::string& name) {
   const GgufTensorInfo* info = reader.FindTensor(name);
   if (info == nullptr)
     Fail(name, "missing from the GGUF");
   if (info->data == nullptr || !info->sized)
     Fail(name, "has no readable data");
-  return *info;
+  return info;
 }
 
 // Bytes of one row of `elements` values in `type`, or zero.
@@ -101,19 +103,19 @@ QwenHead LoadQwenHead(const gufo::core::GgufReader& reader) {
   head.decoder_layers_ = layers;
 
   // Final RMSNorm.
-  const GgufTensorInfo& norm = Require(reader, "output_norm.weight");
+  const GgufTensorInfo& norm = *Require(reader, "output_norm.weight");
   if (norm.ElementCount() != width)
     Fail("output_norm.weight", "shape " + Dims(norm) + ", expected [" +
                                    std::to_string(width) + "]");
   if (RowBytes(norm.type, width) == 0 || RowBytes(norm.type, width) > norm.size_bytes)
     Fail("output_norm.weight",
-         "storage " + std::string(ToString(norm.type)) + " is not readable");
+         "storage " + std::string(gufo::core::ToString(norm.type)) + " is not readable");
   head.spec_.norm_weight.resize(width);
   if (!gufo::quant::DequantizeRow(norm.type, norm.data,
                                   head.spec_.norm_weight.data(), width))
-    Fail("output_norm.weight", "storage " + std::string(ToString(norm.type)) +
+    Fail("output_norm.weight", "storage " + std::string(gufo::core::ToString(norm.type)) +
                                    " is not supported by the dequantizers");
-  head.norm_type_ = ToString(norm.type);
+  head.norm_type_ = gufo::core::ToString(norm.type);
   const auto eps = reader.GetMetadataFloat32(arch + ".attention.layer_norm_rms_epsilon");
   head.eps_from_file_ = eps.has_value() && *eps > 0.0F;
   head.spec_.norm_eps = head.eps_from_file_ ? *eps : kQwenDefaultRmsEps;
@@ -121,7 +123,7 @@ QwenHead LoadQwenHead(const gufo::core::GgufReader& reader) {
   // Unembedding: GGUF dimensions are [width, vocab] (row length first).
   head.unembed_tensor_ = reader.HasTensor("output.weight") ? "output.weight"
                                                            : "token_embd.weight";
-  const GgufTensorInfo& unembed = Require(reader, head.unembed_tensor_);
+  const GgufTensorInfo& unembed = *Require(reader, head.unembed_tensor_);
   if (unembed.dimensions.size() != 2 || unembed.dimensions[0] != width ||
       unembed.dimensions[1] == 0)
     Fail(head.unembed_tensor_, "shape " + Dims(unembed) + ", expected [" +
@@ -129,20 +131,20 @@ QwenHead LoadQwenHead(const gufo::core::GgufReader& reader) {
   const std::size_t vocab = unembed.dimensions[1];
   const std::size_t row_bytes = RowBytes(unembed.type, width);
   if (row_bytes == 0)
-    Fail(head.unembed_tensor_, "storage " + std::string(ToString(unembed.type)) +
+    Fail(head.unembed_tensor_, "storage " + std::string(gufo::core::ToString(unembed.type)) +
                                    " has no row size for width " +
                                    std::to_string(width));
   if (row_bytes * vocab > unembed.size_bytes)
     Fail(head.unembed_tensor_, "holds " + std::to_string(unembed.size_bytes) +
                                    " bytes, " + std::to_string(row_bytes * vocab) +
                                    " needed");
-  head.unembed_type_ = ToString(unembed.type);
+  head.unembed_type_ = gufo::core::ToString(unembed.type);
   const auto* source = static_cast<const std::uint8_t*>(unembed.data);
   {
     std::vector<float> row(width);
     if (!gufo::quant::DequantizeRow(unembed.type, source, row.data(), width))
       Fail(head.unembed_tensor_, "storage " +
-                                     std::string(ToString(unembed.type)) +
+                                     std::string(gufo::core::ToString(unembed.type)) +
                                      " is not supported by the dequantizers");
   }
   head.unembed_.resize(vocab * width);

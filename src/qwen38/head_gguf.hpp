@@ -26,6 +26,15 @@ namespace gufo::models::qwen38_jlens {
 /// core's RMSNorm epsilon for Qwen (prefill_chunk.cpp, decode_step.cpp).
 inline constexpr float kQwenDefaultRmsEps = 1e-6F;
 
+class QwenHead;
+
+/// Reads the head from an open Qwen GGUF. `anchor_layer` is the last decoder
+/// layer (block_count minus embedded MTP layers, minus one); output_scale is
+/// 1 and logit_softcap 0 (Qwen3.8 has neither). Throws std::runtime_error
+/// with the tensor and reason for a missing tensor, a wrong shape or a
+/// storage type the dequantizers do not handle.
+[[nodiscard]] QwenHead LoadQwenHead(const gufo::core::GgufReader& reader);
+
 /// A loaded head. Owns the binary16 unembedding that Spec().unembed_f16
 /// views; moving keeps that view valid, copying is not allowed.
 class QwenHead {
@@ -58,12 +67,7 @@ private:
   std::size_t decoder_layers_{0};
 };
 
-/// Reads the head from an open Qwen GGUF. `anchor_layer` is the last decoder
-/// layer (block_count minus embedded MTP layers, minus one); output_scale is
-/// 1 and logit_softcap 0 (Qwen3.8 has neither). Throws std::runtime_error
-/// with the tensor and reason for a missing tensor, a wrong shape or a
-/// storage type the dequantizers do not handle.
-[[nodiscard]] QwenHead LoadQwenHead(const gufo::core::GgufReader& reader);
+/// The same, opening `gguf_path`.
 [[nodiscard]] QwenHead LoadQwenHead(const std::string& gguf_path);
 
 /// IEEE binary32 to binary16 bits, round to nearest even; overflow to

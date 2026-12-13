@@ -20,6 +20,7 @@
 #include <gufo/ext/json.hpp>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "src/jlens/api.hpp"

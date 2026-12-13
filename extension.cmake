@@ -206,6 +206,12 @@ gufo_extension_target(
   SOURCES tools/jlens_capture_acts.cpp
   LINK_LIBRARIES gufo_qwen38_jlens_qwen gufo_ext_runtime gufo_ext_core
 )
+# A standalone tool has no host to register the in-tree Qwen text provider; in an in-tree build the tool links the Qwen
+# module and registers it itself (tools/jlens_capture_acts.cpp). Test role only; the SDK route never builds this target.
+if(TARGET jlens_capture_acts AND TARGET gufo_qwen_hip)
+  target_link_libraries(jlens_capture_acts PRIVATE gufo_qwen_hip)
+  target_compile_definitions(jlens_capture_acts PRIVATE JLENS_CAPTURE_REGISTER_QWEN=1)
+endif()
 
 # CPU tests of the base-agnostic lens code (jlens-core). The scalar reference
 # readout is compiled into test targets only; the provider never links it.

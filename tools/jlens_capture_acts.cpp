@@ -4,11 +4,22 @@
 //
 //   jlens_capture_acts --gguf PATH.gguf --tokens 760,7919,... --out FILE.npy
 //       [--layers 0-63]
+//   jlens_capture_acts --gguf PATH.gguf --prompts FILE --out-dir DIR
+//       [--layers 0-63]
 //
 // Creates Gufo's own Qwen runner through HostActivationSource, encodes the
-// token ids once and writes `[token][layer][width]` for the chosen decoder
-// layers (default: every layer, which on a stock host is refused except the
-// last one). Needs the GPU; nothing here reads a lens or the head.
+// token ids and writes `[token][layer][width]` for the chosen decoder layers
+// (default: every layer, which on a stock host is refused except the last
+// one). With --prompts, each line is `<id> <comma-separated token ids>` and
+// one model load serves every line (DIR/<id>.npy). Needs the GPU; nothing
+// here reads a lens or the head.
+//
+// A standalone tool is not a Gufo host, so nothing has registered the in-tree
+// Qwen text provider. When the build has the in-tree Qwen module (target
+// gufo_qwen_hip, in-tree builds only), extension.cmake defines
+// JLENS_CAPTURE_REGISTER_QWEN and the tool registers it the way the host does,
+// through the module's registration function.
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -18,7 +29,13 @@
 #include <string>
 #include <vector>
 
+#include <gufo/ext/registry.hpp>
+
 #include "src/qwen38/source_host.hpp"
+
+#if defined(JLENS_CAPTURE_REGISTER_QWEN)
+void qwen_provider_register(gufo::ext::Registry& registry);
+#endif
 
 namespace {
 
@@ -79,7 +96,7 @@ void WriteNpy(const std::string& path, const std::vector<float>& values,
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string gguf, tokens_text, out_path, layers_text;
+  std::string gguf, tokens_text, out_path, layers_text, prompts_path, out_dir;
   for (int i = 1; i < argc; ++i) {
     const std::string arg = argv[i];
     auto value = [&]() -> std::string {
@@ -90,19 +107,43 @@ int main(int argc, char** argv) {
     else if (arg == "--tokens") tokens_text = value();
     else if (arg == "--out") out_path = value();
     else if (arg == "--layers") layers_text = value();
+    else if (arg == "--prompts") prompts_path = value();
+    else if (arg == "--out-dir") out_dir = value();
     else Die("unknown argument " + arg);
   }
-  if (gguf.empty() || tokens_text.empty() || out_path.empty())
-    Die("usage: --gguf PATH --tokens LIST --out FILE.npy [--layers LIST]");
+  // (id, tokens, output path) for every encode.
+  struct Job { std::string id; std::vector<std::uint32_t> tokens; std::string out; };
+  std::vector<Job> jobs;
+  if (!prompts_path.empty()) {
+    if (gguf.empty() || out_dir.empty() || !tokens_text.empty())
+      Die("usage: --gguf PATH --prompts FILE --out-dir DIR [--layers LIST]");
+    std::ifstream in(prompts_path);
+    if (!in) Die("cannot read " + prompts_path);
+    std::string id, toks;
+    while (in >> id >> toks) jobs.push_back({id, ParseList(toks), out_dir + "/" + id + ".npy"});
+    if (jobs.empty()) Die("no prompts in " + prompts_path);
+  } else {
+    if (gguf.empty() || tokens_text.empty() || out_path.empty())
+      Die("usage: --gguf PATH --tokens LIST --out FILE.npy [--layers LIST]");
+    jobs.push_back({"tokens", ParseList(tokens_text), out_path});
+  }
   try {
+#if defined(JLENS_CAPTURE_REGISTER_QWEN)
+    static gufo::ext::Registry registry;
+    if (gufo::ext::FindTextProvider("qwen27-q4") == nullptr)
+      qwen_provider_register(registry);
+#endif
     using gufo::models::qwen38_jlens::HostActivationSource;
     using gufo::models::qwen38_jlens::HostSourceOptions;
-    const std::vector<std::uint32_t> tokens = ParseList(tokens_text);
+    std::size_t longest = 0;
+    for (const auto& job : jobs) longest = job.tokens.size() > longest ? job.tokens.size() : longest;
     HostSourceOptions options;
     options.model_path = gguf;
-    options.max_context = static_cast<std::uint32_t>(
-        tokens.size() > 512 ? tokens.size() : 512);
+    options.max_context = static_cast<std::uint32_t>(longest > 512 ? longest : 512);
+    const auto t0 = std::chrono::steady_clock::now();
     auto source = HostActivationSource::Create(options);
+    const double create_s =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     std::vector<std::uint32_t> layers;
     if (layers_text.empty()) {
       for (std::size_t l = 0; l < source->LayerCount(); ++l)
@@ -110,13 +151,17 @@ int main(int argc, char** argv) {
     } else {
       layers = ParseList(layers_text);
     }
-    std::fprintf(stderr, "layer_select=%s layers=%zu tokens=%zu\n",
-                 source->LayerSelect() ? "yes" : "no", layers.size(),
-                 tokens.size());
-    const jlens::Activations acts = source->Encode(tokens, layers);
-    WriteNpy(out_path, acts.values, acts.rows, acts.layers.size(), acts.width);
-    std::fprintf(stderr, "wrote %s: [%zu][%zu][%zu]\n", out_path.c_str(),
-                 acts.rows, acts.layers.size(), acts.width);
+    std::fprintf(stderr, "layer_select=%s layers=%zu prompts=%zu create %.2f s\n",
+                 source->LayerSelect() ? "yes" : "no", layers.size(), jobs.size(), create_s);
+    for (const auto& job : jobs) {
+      const auto t1 = std::chrono::steady_clock::now();
+      const jlens::Activations acts = source->Encode(job.tokens, layers);
+      const double encode_s =
+          std::chrono::duration<double>(std::chrono::steady_clock::now() - t1).count();
+      WriteNpy(job.out, acts.values, acts.rows, acts.layers.size(), acts.width);
+      std::fprintf(stderr, "%s: wrote %s: [%zu][%zu][%zu] encode %.3f s\n", job.id.c_str(),
+                   job.out.c_str(), acts.rows, acts.layers.size(), acts.width, encode_s);
+    }
   } catch (const std::exception& error) {
     Die(error.what());
   }

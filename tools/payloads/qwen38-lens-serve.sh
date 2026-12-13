@@ -84,9 +84,9 @@ if [ "$HOSTV" = hs ] && [ "${DO_G2:-1}" = 1 ]; then
 import json, sys
 for p in json.load(open(sys.argv[1]))['prompts']:
     print(p['id'], ','.join(map(str, p['token_ids'])))" "$EXT/tests/fixtures/prompts.json" > acts/prompts.txt
-  while read -r id toks; do
-    "$B/jlens_capture_acts" --gguf "$GGUF" --tokens "$toks" --out "acts/$id.npy" > "acts/$id.log" 2>&1 || rc_all=1
-  done < acts/prompts.txt
+  # One model load for all prompts.
+  /run/current-system/sw/bin/time -v -o acts/capture.time "$B/jlens_capture_acts" --gguf "$GGUF" \
+    --prompts acts/prompts.txt --out-dir acts > acts/capture.log 2>&1 || rc_all=1
   "$PY" -I "$EXT/tools/eval/compare.py" --ref "$R/ref" --readout readout.jsonl --acts acts > g2-compare.json 2> g2-compare.err
   echo "g2 compare rc=$?" >> env.txt
 fi

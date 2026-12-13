@@ -5,6 +5,7 @@
 #   HOSTKIND=hs|stock   which installed module and host to use (default hs)
 #   QUANT=q8|q4     which GGUF (default q8)
 #   DO_G2=1         also capture the host residuals with jlens_capture_acts and run G2 (default 1 on HOST=hs)
+#   MODSUFFIX=      suffix of the module store directory (modules-hslayers$MODSUFFIX, modules-stock$MODSUFFIX)
 set -uo pipefail
 OUT=${1:?kit out dir}
 W=${W:-/var/tmp/extension-tests}
@@ -21,10 +22,10 @@ else
 fi
 if [ "$HOSTV" = hs ]; then
   G=$W/sdk/gufo-0.41.0-hslayers/bin/gufo; SDK=$W/sdk/gufo-0.41.0-hslayers-sdk/lib/gufo/sdk
-  MOD=$R/int/modules-hslayers
+  MOD=$R/int/modules-hslayers${MODSUFFIX:-}
 else
   G=$W/sdk/gufo-0.41.0/bin/gufo; SDK=$W/sdk/gufo-0.41.0-sdk/lib/gufo/sdk
-  MOD=$R/int/modules-stock
+  MOD=$R/int/modules-stock${MODSUFFIX:-}
 fi
 GTT=$(ls /sys/class/drm/card*/device/mem_info_gtt_used 2>/dev/null | head -1)
 PORT=${PORT:-18771}

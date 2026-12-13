@@ -21,6 +21,10 @@ The scripted form is `/tmp/extension-work/results/jlens-core-build.sh [lens.pt]`
 
     build/jlens_real_file_test /opt/models/weights/gufoext-qwen38-27b-jacobian-lens/Qwen3.8-27B_jacobian_lens.pt --expect 63 5120
 
+Measured on compute-host (2026-12-13): 63 layers (0..62), d_model 5120, n_prompts 1000,
+sha256 of `data/0` ffffe7356181828c08715aaa8575644d733ad3160e914540faaad6b0bc9b4a2f,
+of `data/62` 760acbc78512294b482f44ed486d5c076bf743f03279721259ac6480b4ed75e6.
+
 It prints the layer count, d_model, n_prompts and the sha256 of the first and
 last storages (`data/0` and `data/62`); the hashes can be compared with the
 git-lfs `sha256` of the file's entries only through the archive, so they are

@@ -146,6 +146,11 @@ the repository public, compute the digest on a clean clone, write `extensions/qw
 regenerate `index.json`, run `tools/registry.py check` and `verify qwen38_jlens`, and open one registry pull request that states the
 host dependency (with the host PR link), the stock fallback, the measured gates and what was not run.
 
+Install by URL, after the repository is public: `tools/dev/url-install.sh <commit>` installs the published commit into two
+empty stores (patched and stock host) off the lane. Then `... bash --noprofile --norc $K/gpu_job.sh qwen38-url-smoke
+$K/payloads/qwen38-url-smoke.sh 900 28` serves each store on the Q4 model and answers one lens request (patched: layers
+20, 45, 62 and 63; stock: the anchor).
+
 ## 5. Regenerating fixtures
 
 ```sh

@@ -83,7 +83,7 @@ against a bf16 Hugging Face reference: 8 prompts, 193 positions, every layer ([d
 | G1, lens math on the device (reference activations) | top-1 1.0000, Jaccard 0.99999 | (same readout) | 0.99, 0.97 |
 | G3, `gufo serve decision` end to end, layers 16 to 62 | top-1 0.979, top-10 Jaccard 0.968 | 0.936, 0.905 | Q8 0.85, 0.70; Q4 0.75, 0.60 |
 | G3, anchor layer 63 against the model's own top-1 | 0.984 | 0.964 | 0.95 (Q8) |
-| G2, host activations against bf16, mean cosine per layer | G2_README_Q8 | G2_README_Q4 | Q8 0.98 at every layer |
+| G2, host activations against bf16, mean cosine per layer | not measured at this release ([STATUS](docs/STATUS.md)) | not measured | Q8 0.98 at every layer |
 
 One request for every layer and position of a 30-token prompt takes about 3 s on Q8. GTT peaks at 38.8 GB on Q8 and 25.0 GB
 on Q4 ([docs/HARDWARE.md](docs/HARDWARE.md)).

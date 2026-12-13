@@ -35,14 +35,25 @@ The extension source is one tree for both hosts. It detects the field at compile
 | G3, Q4, patched host | `.../q4-hs` | layers 16 to 62: top-1 0.9355, Jaccard 0.9045; anchor 0.9637 (Q4 model-id gate 0.75, 0.60: passes; it also clears the Q8 gate) |
 | `gufo decide`, Q8: `{"op":"info"}` and one lens request (prompt `wiki-1`, 19 tokens, every layer, last position, top 10) from one model load | `.../q8-hs/decide.out` | both answered. The token ids equal the reference's, and there are 64 rows. Layer 63's top-1 is ` It` (id 1049), the bf16 model's own top-1 at that position; layer 62 through the lens gives the same token |
 | Stock host, Q4: info, anchor-only readout, a source layer | `.../q4-stock` | `layer_select:false`, `host_change:"gufo-org/gufo PR #2001"`. Anchor rows for all 193 positions agree with the bf16 model's top-1 at 0.9637, the same figure as on the patched host. `layers:[20]` gets 400 with the documented message |
-| G2: host residuals against bf16, per layer | see "Gate G2" | see below |
+| G2: host residuals against bf16, per layer | `qwen38-lens-g2-20261213T034252Z` | not measured: the capture stopped before any GPU work (see "Gate G2") |
 
 Memory and speed: [HARDWARE.md](HARDWARE.md). The CPU lane was busy during every device job (`overlap` in each job). Parity
 is unaffected, but the speed figures were measured under CPU load.
 
 ## Gate G2
 
-G2_SECTION
+**Not measured at this commit.** G2 compares the patched host's residual stream with the bf16 one at every layer (mean
+cosine per layer; gate for Q8: 0.98 at every layer). The capture ran twice and produced no activations:
+
+1. Inside `qwen38-lens-all-20261213T025956Z`, the old extension tool target could not reach the Qwen provider (deviation 1).
+2. In `qwen38-lens-g2-20261213T034252Z` ([evidence](evidence/g2-20261213T034252Z/)), the new host-tree tool stopped before any GPU work with
+   "BeginExtension must precede provider registration": the registry wants an extension context before a provider is
+   added. The tool now begins one, as the host does before it calls an extension's entry point, and builds; the third run
+   was queued behind other device jobs when this commit was cut.
+
+What bounds the drift meanwhile: G3 scores the readout of the host's own activations, so it includes any activation drift.
+Q8 matches the bf16 model's lens readout at top-1 0.979 over layers 16 to 62, and Q4 at 0.936. G3 does not show whether
+the activations themselves clear 0.98 cosine at every layer. That claim stays **assumed** in [QUALITY.md](QUALITY.md).
 
 ## Build and test results
 
@@ -100,4 +111,5 @@ The development history names internal hosts and paths, so the repository is pub
 - A long prompt near the 512-token limit on the device.
 - A clean speed run with the CPU lane idle.
 - The `gufo model install` route, followed by serving by model id.
+- Gate G2, the per-layer activation cosine against bf16 (see "Gate G2").
 - Any other GPU than gfx1151.

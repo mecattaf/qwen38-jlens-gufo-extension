@@ -15,4 +15,4 @@ parity results are unaffected, speed figures carry that load.
 | `small-20261213T022023Z` | device readout test; gate G1 | `hip-readout_hip_readout_test.log`; `g1-run_g1-compare.json` (recomputed off the lane from the job's `g1-readout.json` after the compare.py key fix, [STATUS](../STATUS.md) deviation 2); `g1-probe.log` |
 | `host-test-20261213T022347Z` | the host change's Qwen HIP test (gufo-org/gufo#2001 on v0.41.0) | `host_test.log` |
 | `all-20261213T025956Z` | Q8 and Q4 on the patched host, Q4 on the stock host | per part: `env.txt`, `timings.json`, `g3-compare.json`, `decide.out` (`gufo decide`: info and one lens request), `serve.log`, `readout.info.json`, `diagnose-extensions.json`; `q4-stock/stock-source-layer.json`. `summary.txt` reports rc=1 for the two patched parts: their G2 capture failed with the first capture tool ([STATUS](../STATUS.md) deviation 1). Their serve and G3 results are complete |
-G2_EVIDENCE_ROW
+| `g2-20261213T034252Z` | gate G2, second capture attempt | `q8-capture.log`, `q4-capture.log`: the tool stopped at provider registration before any GPU work ([STATUS](../STATUS.md), "Gate G2") |

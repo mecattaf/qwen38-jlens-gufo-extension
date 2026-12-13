@@ -94,8 +94,8 @@ bool SameValues(const jlens::Activations& a,
 void CheckErrorText() {
   Expect(jl::StockHostLayerError(63) ==
              "per-layer readout needs a Gufo host with hidden-state layer "
-             "selection (gufo-org/gufo PR \"feat(ext): select decoder layers "
-             "for text hidden-state encoding\"); this host serves layer 63 only",
+             "selection (gufo-org/gufo PR #2001); this host serves layer 63 "
+             "only",
          "the stock-host error names the host change and the anchor layer");
 }
 

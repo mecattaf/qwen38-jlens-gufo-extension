@@ -29,11 +29,11 @@ namespace gufo::models::qwen38_jlens {
 /// both the Q4 and the Q8 GGUF).
 inline constexpr std::string_view kCoreProviderId = "qwen27-q4";
 
-/// The host change that adds hidden-state layer selection. Named in the
-/// stock-host error; replace with the pull-request number once it is open.
+/// The host change that adds hidden-state layer selection
+/// ("feat(ext): select decoder layers for text hidden-state encoding").
+/// Named in the stock-host error and in the info answer.
 inline constexpr std::string_view kLayerSelectHostChange =
-    "gufo-org/gufo PR \"feat(ext): select decoder layers for text "
-    "hidden-state encoding\"";
+    "gufo-org/gufo PR #2001";
 
 /// True for a host type with hidden-state layer selection.
 template<class R>

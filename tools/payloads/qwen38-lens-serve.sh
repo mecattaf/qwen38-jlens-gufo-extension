@@ -38,11 +38,11 @@ cd "$OUT" || exit 1
 printf '%s\n' '{"op":"info"}' > req-info.json
 printf '%s\n' '{"op":"lens","text":"The Amazon River in South America is the largest river by discharge volume of water in the world.","positions":"last","top_k":10}' > req-last.json
 rc_all=0
-for r in req-info req-last; do
-  /run/current-system/sw/bin/time -v -o "decide-$r.time" "$G" decide --model "$GGUF" --lens "$LENS" --request "$r.json" \
-    > "decide-$r.out" 2> "decide-$r.err"
-  echo "decide $r rc=$?" >> env.txt
-done
+# One model load answers both requests (--jsonl keeps the model loaded); the second answer is the recorded lens request.
+cat req-info.json req-last.json > decide-reqs.jsonl
+/run/current-system/sw/bin/time -v -o decide.time "$G" decide --model "$GGUF" --lens "$LENS" --jsonl \
+  < decide-reqs.jsonl > decide.out 2> decide.err
+echo "decide rc=$?" >> env.txt
 
 # Steps 5, 7, 8 (serve).
 "$G" serve decision --model "$GGUF" --lens "$LENS" --host 127.0.0.1 --port "$PORT" > serve.log 2>&1 &

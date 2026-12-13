@@ -124,6 +124,13 @@
         "testing"
       ],
       "role": "test"
+    },
+    "jlens_capture_acts": {
+      "requires": [
+        "hip",
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "licenses": [
@@ -133,6 +140,18 @@
     "LICENSES/gemma4.txt",
     "LICENSES/pplx-decider.txt"
   ],
+  "production_paths": {
+    "include": [
+      "src/",
+      "extension.*",
+      "models.lock.json"
+    ],
+    "exclude": [
+      "tests/",
+      "docs/",
+      "tools/"
+    ]
+  },
   "license": "Apache-2.0",
   "docs": {
     "title": "Qwen3.8-27B jacobian lens",
@@ -204,5 +223,8 @@
         }
       ]
     }
+  ],
+  "test_labels": [
+    "qwen38_jlens"
   ]
 }

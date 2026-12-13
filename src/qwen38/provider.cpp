@@ -24,13 +24,7 @@
 #include "src/qwen38/prompt.hpp"
 #include "src/qwen38/source_host.hpp"
 
-// The device readout (src/jlens/readout_hip.*) and the lens reader
-// (src/jlens/pt_reader.*, lens.*) come from their own work packages; until
-// they are merged this provider reports that it has no readout.
-#if __has_include("src/jlens/readout_hip.hpp")
 #include "src/jlens/readout_hip.hpp"
-#define QWEN38_JLENS_DEVICE_READOUT 1
-#endif
 
 namespace {
 
@@ -47,11 +41,10 @@ std::string LensPath(const gufo::ext::DecisionRunnerOptions& options) {
       .string();
 }
 
-[[maybe_unused]] std::string FileName(const std::string& path) {
+std::string FileName(const std::string& path) {
   return std::filesystem::path(path).filename().string();
 }
 
-#if defined(QWEN38_JLENS_DEVICE_READOUT)
 // What the device readout reads from; outlives it (DeciderParts::resources).
 struct Resources {
   Resources(const std::string& lens_path, const gufo::core::GgufReader& reader)
@@ -59,7 +52,6 @@ struct Resources {
   jlens::LensFile lens;
   jl::QwenHead head;
 };
-#endif
 
 std::unique_ptr<gufo::ext::DecisionRunner> Create(
     const gufo::ext::DecisionRunnerOptions& options) {
@@ -71,7 +63,6 @@ std::unique_ptr<gufo::ext::DecisionRunner> Create(
   if (!std::filesystem::is_regular_file(lens_path, ec))
     throw std::runtime_error("lens file not found: " + lens_path +
                              " (pass --lens)");
-#if defined(QWEN38_JLENS_DEVICE_READOUT)
   std::string open_error;
   std::shared_ptr<const gufo::core::GgufReader> reader =
       gufo::core::GgufReader::OpenFile(options.model_root, &open_error);
@@ -110,11 +101,6 @@ std::unique_ptr<gufo::ext::DecisionRunner> Create(
   parts.readout = jlens::CreateHip(resources->lens, head);
   parts.resources = resources;
   return std::make_unique<jl::LensDecider>(std::move(parts));
-#else
-  throw std::runtime_error(
-      "this build of qwen38_jlens has no device readout "
-      "(src/jlens/readout_hip.hpp is not part of it)");
-#endif
 }
 
 std::unique_ptr<gufo::ext::DecisionRunner> CreateRunner(

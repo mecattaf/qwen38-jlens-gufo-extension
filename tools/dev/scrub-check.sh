@@ -12,8 +12,12 @@ echo "== tracked files"
 if git grep -n -I -i -E "$pat" -- . ':!LICENSES' ':!tools/dev/scrub-check.sh'; then rc=1; fi
 if [ "${1:-}" = "--history" ]; then
   echo "== history (commits that contain a match)"
+  hits=0
   for c in $(git rev-list --all); do
-    if git grep -q -I -i -E "$pat" "$c" -- . ':!LICENSES' 2>/dev/null; then echo "$c"; rc=1; fi
-  done | head -40
+    if git grep -q -I -i -E "$pat" "$c" -- . ':!LICENSES' ':!tools/dev/scrub-check.sh' 2>/dev/null; then
+      hits=$((hits + 1)); [ $hits -le 40 ] && echo "$c"
+    fi
+  done
+  [ $hits = 0 ] || rc=1
 fi
 exit $rc

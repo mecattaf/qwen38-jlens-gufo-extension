@@ -107,7 +107,8 @@ if(BUILD_TESTING)
   _qwen38_jlens_qwen_test(decider "cpu;contract"
     SOURCES tests/qwen_decider_test.cpp)
   _qwen38_jlens_qwen_test(head "cpu;weights"
-    SOURCES tests/qwen_head_test.cpp)
+    SOURCES tests/qwen_head_test.cpp
+    ARGS "${CMAKE_CURRENT_BINARY_DIR}/qwen38_jlens_scratch")
   if(TARGET qwen38_jlens_qwen_head_test)
     add_test(NAME qwen38_jlens.qwen_head_q4
       COMMAND qwen38_jlens_qwen_head_test

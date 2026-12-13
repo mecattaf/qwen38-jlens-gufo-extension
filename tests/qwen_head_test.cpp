@@ -222,6 +222,27 @@ void CheckSynthetic() {
          "a file without a width is refused");
 }
 
+// The tool-facing global LoadQwenHead(path): same values, the view stays
+// valid after the call.
+void CheckToolEntry(const std::filesystem::path& scratch) {
+  std::filesystem::create_directories(scratch);
+  const Encoded e = Encode(kQ8_0);
+  const auto bytes = Base(3)
+                         .Tensor("output_norm.weight", {kWidth}, kF32, Bytes(Norm()))
+                         .Tensor("output.weight", {kWidth, kVocab}, kQ8_0, e.bytes)
+                         .Build();
+  const auto path = (scratch / "qwen_head_tool.gguf").string();
+  std::ofstream(path, std::ios::binary)
+      .write(reinterpret_cast<const char*>(bytes.data()),
+             static_cast<std::streamsize>(bytes.size()));
+  const jlens::HeadSpec head = ::LoadQwenHead(path);
+  Expect(head.d_model == kWidth && head.vocab == kVocab &&
+             head.anchor_layer == 2 && head.norm_weight == Norm() &&
+             std::vector<std::uint16_t>(head.unembed_f16.begin(),
+                                        head.unembed_f16.end()) == e.expected,
+         "the tool entry returns the same head and keeps its buffer");
+}
+
 // ------------------------------------------------------------- real file ----
 
 double HalfUlp(double v) {
@@ -325,6 +346,8 @@ int main(int argc, char** argv) {
   try {
     CheckHalfConversion();
     CheckSynthetic();
+    CheckToolEntry(argc == 2 ? std::filesystem::path(argv[1])
+                             : std::filesystem::current_path() / "qwen_head_test");
   } catch (const std::exception& e) {
     Expect(false, std::string("unexpected exception: ") + e.what());
   }

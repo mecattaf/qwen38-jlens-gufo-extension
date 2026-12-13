@@ -72,4 +72,10 @@ private:
 
 }  // namespace gufo::models::qwen38_jlens
 
+/// For tools (tools/jlens_readout_probe): the head of `gguf_path` as a plain
+/// HeadSpec, the signature plan section 3 fixed. The binary16 unembedding it
+/// views is kept until the process exits. The provider uses the owning
+/// gufo::models::qwen38_jlens::QwenHead instead.
+[[nodiscard]] jlens::HeadSpec LoadQwenHead(const std::string& gguf_path);
+
 #endif  // QWEN38_JLENS_HEAD_GGUF_HPP_

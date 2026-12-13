@@ -6,6 +6,7 @@
 #include <bit>
 #include <cmath>
 #include <exception>
+#include <list>
 #include <gufo/ext/experimental/ggml_dequant.hpp>
 #include <mutex>
 #include <stdexcept>
@@ -195,3 +196,12 @@ QwenHead LoadQwenHead(const gufo::core::GgufReader& reader) {
 }
 
 }  // namespace gufo::models::qwen38_jlens
+
+jlens::HeadSpec LoadQwenHead(const std::string& gguf_path) {
+  static std::mutex mutex;
+  static std::list<gufo::models::qwen38_jlens::QwenHead> kept;
+  auto head = gufo::models::qwen38_jlens::LoadQwenHead(gguf_path);
+  const std::lock_guard lock(mutex);
+  kept.push_back(std::move(head));
+  return kept.back().Spec();
+}

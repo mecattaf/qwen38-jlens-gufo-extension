@@ -6,16 +6,19 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <vector>
 
 namespace jlens {
+struct LensImpl;             // the mapped archive and layer table (lens.hpp)
 struct LensFile {            // owns the mmap
   std::size_t d_model; std::size_t n_prompts;
   std::vector<std::uint32_t> source_layers;
   std::span<const std::uint16_t> J(std::uint32_t layer) const;   // d_model*d_model fp16 bits, row-major
   static LensFile Open(const std::string& path);                 // throws std::runtime_error with a precise message
+  std::shared_ptr<const LensImpl> impl;                          // owns the mmap (added by jlens-core; no signature changed)
 };
 struct HeadSpec {            // device or host pointers are owned by the implementer
   std::size_t d_model; std::size_t vocab;

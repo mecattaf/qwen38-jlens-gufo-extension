@@ -1,0 +1,50 @@
+[
+ {
+  "file": "neg_unknown_global.pt",
+  "contains": "global 'os.system' is not allowed"
+ },
+ {
+  "file": "neg_compressed.pt",
+  "contains": "is compressed"
+ },
+ {
+  "file": "neg_wrong_dtype.pt",
+  "contains": "torch.FloatStorage"
+ },
+ {
+  "file": "neg_truncated_storage.pt",
+  "contains": "has 100 bytes, expected 512"
+ },
+ {
+  "file": "neg_truncated_file.pt",
+  "contains": "end of central directory not found"
+ },
+ {
+  "file": "neg_not_square.pt",
+  "contains": "shape is not (16, 16)"
+ },
+ {
+  "file": "neg_stride.pt",
+  "contains": "not contiguous"
+ },
+ {
+  "file": "neg_offset.pt",
+  "contains": "offset 16"
+ },
+ {
+  "file": "neg_missing_layer.pt",
+  "contains": "source layer 2 has no matrix"
+ },
+ {
+  "file": "neg_big_endian.pt",
+  "contains": "only little-endian"
+ },
+ {
+  "file": "neg_bad_opcode.pt",
+  "contains": "opcode 0x8a is not supported"
+ },
+ {
+  "file": "neg_not_a_zip.pt",
+  "contains": "end of central directory not found"
+ }
+]

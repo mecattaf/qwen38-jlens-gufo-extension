@@ -6,7 +6,7 @@ Sources read 2026-12-13 (all Apache-2.0, followed not copied):
   `utils/neuronpedia-utils/neuronpedia_utils/jlens/` (the fitter named on the lens card).
 - AC = `anthropics/jacobian-lens` @ `581d398613e5602a5af361e1c34d3a92ea82ba8e` (HEAD when read), `jlens/`.
   `lens.py` differs from NP only in `apply` (multi-position) and `from_pretrained`; `transport`, `hf.py` unembed are the same.
-- Transformers 5.17.0 `models/qwen3_5/modeling_qwen3_5.py` (the version on compute-host; the lens was fitted on 5.10.1).
+- Transformers 5.17.0 `models/qwen3_5/modeling_qwen3_5.py` (the version on the reference host; the lens was fitted on 5.10.1).
 
 Line numbers refer to those files.
 

@@ -152,7 +152,7 @@
       "tools/"
     ]
   },
-  "license": "Apache-2.0",
+  "license": "Apache-2.0 AND MIT",
   "docs": {
     "title": "Qwen3.8-27B jacobian lens",
     "inputs": "Qwen3.8-27B GGUF (UD-Q8_K_XL or UD-Q4_K_XL) and the eyes-ml jacobian lens file; text or tokens per request",

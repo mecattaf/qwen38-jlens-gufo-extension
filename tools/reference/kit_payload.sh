@@ -2,9 +2,9 @@
 # lane: cpu
 # Kit payload qwen38-lens-ref: the bf16 transformers reference capture (tools/reference/capture.py). A heavy-memory
 # CPU job (about 60 GiB: the 27B bf16 checkpoint), no GPU, no network. $1 = kit output dir.
-# Installed as compute-host:/var/tmp/extension-tests/gpu-kit/payloads/qwen38-lens-ref.sh; launch (from the storage host):
-#   remote-exec compute-host --cwd /var/tmp/extension-tests -- runtime-test -- \
-#     env LANE=cpu WAIT=3600 bash --noprofile --norc gpu-kit/gpu_job.sh qwen38-lens-ref gpu-kit/payloads/qwen38-lens-ref.sh 2400 64
+# Installed as gpu-kit/payloads/qwen38-lens-ref.sh on the GPU host; launch there, from the work root:
+#   runtime-test -- env LANE=cpu WAIT=3600 bash --noprofile --norc gpu-kit/gpu_job.sh qwen38-lens-ref \
+#     gpu-kit/payloads/qwen38-lens-ref.sh 2400 64
 # Variables: READOUT_BUDGET_S (default 900), MAX_PROMPTS, MAX_TOKENS (cut-down fallback), STAGE (all|forward|readout).
 set -u
 OUT=$1

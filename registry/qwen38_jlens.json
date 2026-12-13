@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "qwen38_jlens",
+  "description": "Jacobian-lens readout for Qwen3.8-27B on Strix Halo (gfx1151): per-layer next-token predictions from the published eyes-ml lens, served as a decision provider on Gufo's own Qwen runner",
+  "homepage": "https://github.com/mecattaf/qwen38-jlens-gufo-extension",
+  "license": "Apache-2.0 AND MIT",
+  "maintainers": [
+    "@mecattaf"
+  ],
+  "source": "https://github.com/mecattaf/qwen38-jlens-gufo-extension",
+  "base_model": "Qwen/Qwen3.8-27B",
+  "quantization": [
+    "UD-Q8_K_XL",
+    "UD-Q4_K_XL"
+  ],
+  "drafting": [],
+  "image_input": false,
+  "releases": [
+    {
+      "version": "0.1.0",
+      "revision": "0000000000000000000000000000000000000000",
+      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "api_version": ">= 0.3.76",
+      "platforms": [
+        "linux"
+      ],
+      "notes": "DRAFT: revision and digest are placeholders until the tagged commit exists. First release. One provider (qwen38-jlens, capability decision, key gguf:qwen27, depends on the in-tree qwen extension) and one model id (qwen3.8-27b-jlens) reading the unsloth UD-Q8_K_XL or UD-Q4_K_XL GGUF and the eyes-ml Qwen3.8-27B jacobian lens. HOST DEPENDENCY: the per-layer lens needs hidden-state layer selection in Gufo (TextHiddenStateRequest::layers; gufo-org/gufo PR pending, branch mecattaf/gufo feat/text-hidden-state-layers). On stock Gufo 0.41.0 the extension installs and serves the anchor layer only and rejects source layers with an error naming the change. docs/QUALITY.md labels what was and was not run."
+    }
+  ]
+}

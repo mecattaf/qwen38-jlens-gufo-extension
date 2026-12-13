@@ -7,7 +7,7 @@ Semantics (hook point, orientation, norm, eps, anchor) are in `docs/LENS-SEMANTI
 - Model: `Qwen/Qwen3.8-27B` @ `37561816e66b5b9153b1b64c10968c18c1e6f4a0` (Library id `gufoext-qwen38-27b-bf16`), loaded with
   `AutoModelForImageTextToText`, bfloat16, `low_cpu_mem_usage=True`, on the CPU, text input only, `output_hidden_states=True`,
   `local_files_only=True`, no network, `python3 -I`. Lens: `Qwen3.8-27B_jacobian_lens.pt` (`torch.load(..., weights_only=True)`).
-- Environment: the compute-host venv `/var/tmp/extension-tests/venv/python` (torch 2.14.1, transformers 5.17.0, numpy 2.5.3; the
+- Environment: the GPU host venv `/var/tmp/extension-tests/venv/python` (torch 2.14.1, transformers 5.17.0, numpy 2.5.3; the
   gemmascope, guard and embedding captures used it). transformers 5.17.0 loads `model_type: qwen3_5`; the lens was fitted
   on 5.10.1. The exact versions are in `MANIFEST.json`.
 - Tool: `tools/reference/capture.py` (stages `forward` and `readout`, see its docstring), run by the kit payload
@@ -17,7 +17,7 @@ Semantics (hook point, orientation, norm, eps, anchor) are in `docs/LENS-SEMANTI
 - Hidden states are captured with forward hooks on all 64 decoder blocks, as jlens does. `hidden_states[64]` of
   transformers is post-norm and is not used; the capture checks `hook[l] == hidden_states[l+1]` for `l < 63`.
 
-### Kit output directory (compute-host, never `/tmp`)
+### Kit output directory (GPU host, never `/tmp`)
 
 `/var/tmp/extension-tests/qwen38-jlens/ref/`
 
@@ -92,4 +92,4 @@ its reference PyTorch paths for the Gated DeltaNet layers (correct, slower).
 - Anchor row (layer 63, `y = h_63`, fp32 readout) top-1 equals the model's own bf16 final top-1 at 0.979 of positions (the
   difference is bf16 versus fp32 head arithmetic; a G3 anchor gate of 0.95 against the model's own logits is therefore
   reachable but not slack-free).
-- Fixture sizes: `reference_readout.json` (top-10) 3.1 MB. The full-size files stay on compute-host (`reference_readout.json` 19 MB).
+- Fixture sizes: `reference_readout.json` (top-10) 3.1 MB. The full-size files stay on the GPU host (`reference_readout.json` 19 MB).

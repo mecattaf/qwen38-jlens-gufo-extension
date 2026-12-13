@@ -12,7 +12,7 @@ tests/fixtures (reference_readout.json top-10; prompts.json is read from --promp
   * a JSONL file of {"prompt": "<id>", "response": <response>} (or {"prompt": ..., "readout": [...]}), where <response> is
     {"readout": [row, ...], "anchor_layer": 63, ...} and a row is
     {"layer": L, "position": P, "top": [{"id", "logit", "logprob", ...}, ...]}  (contract, plan 1.4) or
-    {"layer": L, "position": P, "ids": [...], "logits": [...], "logprobs": [...]}  (probe form).
+    {"layer": L, "position": P, "ids": [...], "logits": [...], "logprobs": [...]}  (probe form, under "rows").
   Rows are matched to the reference on (prompt, position, layer); anything not in both is counted as unmatched.
 --acts: directory of <prompt id>.npy, float32 [token][layer][d_model] with 64 layers (index = block), or with the layer
   list in --acts-layers (comma list) when only some layers were captured. Compared per layer against h_fp32 (G2).
@@ -63,7 +63,8 @@ def load_readout(path):
     out = {}
     for pid, resp in items:
         resp = resp.get("response", resp)
-        for row in resp.get("readout", []):
+        # The contract answer names its rows "readout"; jlens_readout_probe's output names them "rows".
+        for row in resp.get("readout", resp.get("rows", [])):
             out[(pid, int(row["position"]), int(row["layer"]))] = norm_row(row)
     return out
 

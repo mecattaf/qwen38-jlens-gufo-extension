@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// Registration as in pplx-decider-gufo-extension src/provider.cpp (MIT,
-// LICENSES/pplx-decider.txt). Scaffold: Decide answers {"op":"info"} only and
-// never creates the core runner.
+// The qwen38-jlens decision provider. Registration as in
+// pplx-decider-gufo-extension src/provider.cpp (MIT, LICENSES/pplx-decider.txt).
+//
+// create: the lens file (--lens, default beside the model), the readout head
+// from the GGUF, the core Qwen3.8-27B runner as the activation source, and
+// the device readout; Decide routes the /v1/systemone contract through them
+// (src/qwen38/decider.cpp). There is no CPU provider.
+#include <algorithm>
 #include <filesystem>
 #include <gufo/ext/decision.hpp>
 #include <gufo/ext/generated/qwen38_jlens_constants.hpp>
@@ -10,57 +15,117 @@
 #include <gufo/ext/registry.hpp>
 #include <gufo/ext/text.hpp>
 #include <memory>
+#include <stdexcept>
+#include <string>
 
+#include "src/qwen38/decider.hpp"
+#include "src/qwen38/head_gguf.hpp"
 #include "src/qwen38/probe.hpp"
+#include "src/qwen38/prompt.hpp"
+#include "src/qwen38/source_host.hpp"
+
+// The device readout (src/jlens/readout_hip.*) and the lens reader
+// (src/jlens/pt_reader.*, lens.*) come from their own work packages; until
+// they are merged this provider reports that it has no readout.
+#if __has_include("src/jlens/readout_hip.hpp")
+#include "src/jlens/readout_hip.hpp"
+#define QWEN38_JLENS_DEVICE_READOUT 1
+#endif
 
 namespace {
 
-using gufo::json::Value;
+namespace jl = gufo::models::qwen38_jlens;
 
-class InfoRunner final : public gufo::ext::DecisionRunner {
-public:
-  InfoRunner(std::string model, std::string lens)
-      : model_(std::move(model)), lens_(std::move(lens)) {}
+constexpr std::string_view kDefaultLensFile = "Qwen3.8-27B_jacobian_lens.pt";
 
-  Value Decide(const Value& request) override {
-    if (!request.is_object() || request.member_str("op") != "info")
-      throw std::invalid_argument(
-          "this scaffold answers {\"op\":\"info\"} only");
-    Value out = Value::object();
-    out["extension"] = "qwen38_jlens";
-    out["model"] = std::filesystem::path(model_).filename().string();
-    out["lens_file"] = lens_.empty()
-                           ? std::string()
-                           : std::filesystem::path(lens_).filename().string();
-    out["lens_present"] = !lens_.empty() && std::filesystem::is_regular_file(lens_);
-    std::string error;
-    const auto reader = gufo::core::GgufReader::OpenFile(model_, &error);
-    out["core_probe_provider_found"] =
-        reader && gufo::ext::ProbeTextProvider(*reader) != nullptr;
-    const auto* provider = gufo::ext::FindTextProvider("qwen27-q4");
-    out["core_find_provider_found"] = provider != nullptr;
-    out["runner_created"] = false;
-    return out;
-  }
-  std::string ModelId() const override { return "qwen3.8-27b-jlens"; }
+std::string LensPath(const gufo::ext::DecisionRunnerOptions& options) {
+  if (const auto* given = gufo::ext::FindOption<std::string>(
+          options.provider_options, "--lens"))
+    return *given;
+  return (std::filesystem::path(options.model_root).parent_path() /
+          kDefaultLensFile)
+      .string();
+}
 
-private:
-  std::string model_, lens_;
+[[maybe_unused]] std::string FileName(const std::string& path) {
+  return std::filesystem::path(path).filename().string();
+}
+
+#if defined(QWEN38_JLENS_DEVICE_READOUT)
+// What the device readout reads from; outlives it (DeciderParts::resources).
+struct Resources {
+  Resources(const std::string& lens_path, const gufo::core::GgufReader& reader)
+      : lens(jlens::LensFile::Open(lens_path)), head(jl::LoadQwenHead(reader)) {}
+  jlens::LensFile lens;
+  jl::QwenHead head;
 };
+#endif
+
+std::unique_ptr<gufo::ext::DecisionRunner> Create(
+    const gufo::ext::DecisionRunnerOptions& options) {
+  std::string reason;
+  if (!jl::Resolve(options.model_root, &reason))
+    throw std::runtime_error(reason);
+  const std::string lens_path = LensPath(options);
+  std::error_code ec;
+  if (!std::filesystem::is_regular_file(lens_path, ec))
+    throw std::runtime_error("lens file not found: " + lens_path +
+                             " (pass --lens)");
+#if defined(QWEN38_JLENS_DEVICE_READOUT)
+  std::string open_error;
+  std::shared_ptr<const gufo::core::GgufReader> reader =
+      gufo::core::GgufReader::OpenFile(options.model_root, &open_error);
+  if (!reader)
+    throw std::runtime_error("cannot open " + options.model_root + ": " +
+                             open_error);
+  // The lens and the head first: they fail fast, before the 27B is loaded.
+  const auto resources = std::make_shared<Resources>(lens_path, *reader);
+  const jlens::HeadSpec& head = resources->head.Spec();
+
+  jl::DeciderParts parts;
+  if (options.maximum_context_tokens > 0)
+    parts.limits.max_tokens =
+        std::min(parts.limits.max_tokens, options.maximum_context_tokens);
+  parts.d_model = head.d_model;
+  parts.vocab = head.vocab;
+  parts.anchor_layer = head.anchor_layer;
+  parts.lens = {.file = FileName(lens_path),
+                .d_model = resources->lens.d_model,
+                .n_prompts = resources->lens.n_prompts,
+                .source_layers = resources->lens.source_layers};
+  parts.base = {.file = FileName(options.model_root),
+                .quantization = reader->GetQuantizationLabel(),
+                .unembed_type = std::string(resources->head.UnembedType()),
+                .provider = std::string(jl::kCoreProviderId)};
+  parts.prompt = jl::QwenPrompt::FromGguf(*reader);
+
+  auto source = jl::HostActivationSource::Create({
+      .model_path = options.model_root,
+      .reader = reader,
+      .max_context = static_cast<std::uint32_t>(parts.limits.max_tokens),
+  });
+  parts.limits.max_tokens = std::min(parts.limits.max_tokens, source->MaxTokens());
+  parts.base.provider = source->ProviderId();
+  parts.source = std::move(source);
+  parts.readout = jlens::CreateHip(resources->lens, head);
+  parts.resources = resources;
+  return std::make_unique<jl::LensDecider>(std::move(parts));
+#else
+  throw std::runtime_error(
+      "this build of qwen38_jlens has no device readout "
+      "(src/jlens/readout_hip.hpp is not part of it)");
+#endif
+}
 
 std::unique_ptr<gufo::ext::DecisionRunner> CreateRunner(
     const gufo::ext::DecisionRunnerOptions& options, std::string* error) {
-  std::string reason;
-  if (!gufo::models::qwen38_jlens::Resolve(options.model_root, &reason)) {
+  try {
+    return Create(options);
+  } catch (const std::exception& e) {
     if (error)
-      *error = reason;
+      *error = e.what();
     return nullptr;
   }
-  std::string lens;
-  if (const auto* given = gufo::ext::FindOption<std::string>(
-          options.provider_options, "--lens"))
-    lens = *given;
-  return std::make_unique<InfoRunner>(options.model_root, lens);
 }
 
 }  // namespace

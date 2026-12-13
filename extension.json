@@ -43,10 +43,37 @@
     "gufo_qwen38_jlens": {
       "requires": []
     },
+    "gufo_qwen38_jlens_qwen": {
+      "requires": []
+    },
     "gufo_qwen38_jlens_hip": {
       "requires": [
         "hip"
       ]
+    },
+    "qwen38_jlens_qwen_source_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_qwen_decider_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_qwen_head_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "qwen38_jlens_qwen_tokenizer_test": {
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
     }
   },
   "licenses": [

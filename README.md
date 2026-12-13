@@ -59,6 +59,19 @@ Limits: 512 tokens, `layers x positions <= 16384`, `top_k <= 64`. Layer 63 is re
 serialized; there is no streaming. Full contract: [docs/CONTRACT.md](docs/CONTRACT.md). What the readout computes
 (hook point, orientation, norm, epsilon, anchor): [docs/LENS-SEMANTICS.md](docs/LENS-SEMANTICS.md).
 
+## Gufo compatibility
+
+`api_version: ">= 0.3.76"` (a floor only, as the host rejects bounded ranges). Built against Gufo v0.41.0 (API 0.3.76) and
+against the v0.41.0-hidden-layers branch (API 0.3.77); the manifest depends on the in-tree `qwen` module. Public surface only,
+with one experimental header:
+
+| Header | Used for | File |
+| --- | --- | --- |
+| `<gufo/ext/experimental/ggml_dequant.hpp>` | dequantizing the GGUF unembedding (Q6_K, Q8_0, ...) to binary16 | `src/qwen38/head_gguf.cpp` |
+
+No promised equivalent exists in Gufo v0.41.0. The extension reads the GGUF with the public `gguf_reader.hpp` and runs the base
+model through the public text API (`<gufo/ext/text.hpp>`).
+
 ## Quality
 
 [docs/QUALITY.md](docs/QUALITY.md) labels every claim written, compiled, cpu-tested, measured or assumed. At this commit

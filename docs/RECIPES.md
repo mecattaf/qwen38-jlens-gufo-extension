@@ -35,7 +35,7 @@ Both hosts are built from one tree. The in-tree build needs the manifest key `gg
 
 ```sh
 # in-tree builds of main against stock v0.41.0 and against v0.41.0-hidden-layers, CPU tests' binaries, the HIP test,
-# the G1 probe and the G2 capture tool (built, not run); then SDK installs from a clean clone into two empty stores
+# the G1 probe; then SDK installs from a clean clone into two empty stores
 REPO_URL=https://github.com/mecattaf/qwen38-jlens-gufo-extension \
   setsid nohup bash $I/src/tools/dev/locked-build.sh > $I/logs/locked-build.log 2>&1 < /dev/null &
 ```
@@ -48,9 +48,21 @@ REPO_URL=https://github.com/mecattaf/qwen38-jlens-gufo-extension \
 | patched host, SDK | `$W/sdk/gufo-0.41.0-hslayers/bin/gufo`, SDK `$W/sdk/gufo-0.41.0-hslayers-sdk/lib/gufo/sdk` |
 | module store, stock | `$I/modules-stock/store` (with `HOME=$I/modules-stock/home`, `GUFO_EXTENSIONS_DIR=$I/modules-stock/store`) |
 | module store, patched | `$I/modules-hslayers/store` (with `HOME=$I/modules-hslayers/home`, `GUFO_EXTENSIONS_DIR=$I/modules-hslayers/store`) |
-| in-tree test and tool binaries, patched host | `$I/build-hs/extensions/build/qwen38_jlens/build/` (`qwen38_jlens_hip_readout_test`, `jlens_readout_probe`, `jlens_capture_acts`, the CPU tests) |
+| in-tree test and tool binaries, patched host | `$I/build-hs/extensions/build/qwen38_jlens/build/` (`qwen38_jlens_hip_readout_test`, `jlens_readout_probe`, the CPU tests) |
 | in-tree binaries, stock host | `$I/build-stock/extensions/build/qwen38_jlens/build/` |
 | the host change's Qwen HIP test (patched host tree) | `$R/host/build-v041/tests/models/qwen/qwen_text_hidden_states_test` |
+| the G2 capture (patched host tree, see below) | `$R/host/build-v041/tests/models/qwen/qwen_hidden_states_dump` |
+
+G2 capture tool. A standalone program cannot reach the in-tree Qwen text provider: nothing registers it outside a Gufo host,
+and an external extension may not link the Qwen module. So `tools/host/qwen_hidden_states_dump.cpp` is built inside the
+patched Gufo checkout, as one more Qwen HIP test executable. Add it locally, never to the pull request:
+
+```sh
+cp tools/host/qwen_hidden_states_dump.cpp $R/host/v041/tests/models/qwen/hip/
+# in $R/host/v041/tests/models/qwen/CMakeLists.txt, after add_qwen_hip_test(qwen_text_hidden_states_test ...):
+#   add_qwen_hip_test(qwen_hidden_states_dump tests/models/qwen/hip/qwen_hidden_states_dump.cpp "hip;gpu;qwen;external-model;manual")
+cmake --build $R/host/build-v041 --target qwen_hidden_states_dump     # inside the checked dev shell, under build.lock
+```
 
 One SDK install by hand (one empty store):
 
@@ -89,17 +101,21 @@ install -m 755 $I/src/tools/payloads/*.sh $K/payloads/
 
 ## 3. Hardware steps 1 to 8 (plan section 4; lane budget 75 minutes)
 
-In the table, `...` stands for `$RT --allow-gpu /dev/dri/renderD128 -- env WAIT=3600` (the `VAR=value` pairs follow `WAIT=3600`, before `bash --noprofile --norc $K/gpu_job.sh`).
+In the table, `...` stands for `$RT --allow-gpu /dev/dri/renderD128 -- env WAIT=3600`. Any `VAR=value` pairs follow
+`WAIT=3600` and come before `bash --noprofile --norc $K/gpu_job.sh`. The 2026-12-13 run used three combined jobs to save lane
+acquisitions; the single-step payloads remain for reruns.
 
-| Step | Id | Command | Passes when |
+| Steps | Id | Command | Passes when |
 | --- | --- | --- | --- |
 | 1 | (off lane) | section 1 above | both in-tree builds, both installs and the two ctest runs pass |
-| 2 | `qwen38-lens-hip-readout` | `... bash --noprofile --norc $K/gpu_job.sh qwen38-lens-hip-readout $K/payloads/qwen38-lens-hip-readout.sh 300 8` | `hip_readout_test.log` ends in a pass; device readout within 1e-3 of the double-precision reference |
-| 3 | `qwen38-lens-host-test` | `... bash --noprofile --norc $K/gpu_job.sh qwen38-lens-host-test $K/payloads/qwen38-lens-host-test.sh 900 40` | `host_test.log`: `[63]` equals the stock result bit for bit, a multi-layer last block equals it, a prompt over 4,096 tokens keeps the order. On a pass: fill the `<DEVICE RESULT>` line in the host change's PR body, set `kLayerSelectHostChange` in `src/qwen38/source_host.hpp` to the PR number, and open the PR (`ext-api` label is the maintainers') |
-| 4 | `qwen38-lens-g1` | `... bash --noprofile --norc $K/gpu_job.sh qwen38-lens-g1 $K/payloads/qwen38-lens-g1.sh 900 16` | `g1-compare.json`: top-1 agreement >= 0.99, mean top-10 Jaccard >= 0.97, mean abs delta logprob of the reference top-1 <= 0.05 nat (all layers, all positions); `LAYERS=0,21,42,62,63 PROMPT_LIMIT=4` is the cut-line form |
-| 5, 6 | `qwen38-lens-q8` | `... HOSTKIND=hs QUANT=q8 bash --noprofile --norc $K/gpu_job.sh qwen38-lens-q8 $K/payloads/qwen38-lens-serve.sh 3000 48` | Q8, patched host: serve readout of the 8 prompts (`readout.jsonl`), `g3-compare.json` (G3), `g2-compare.json` (G2), `env.txt` (load time, GTT before and after, peak host RSS), `timings.json` (seconds and rows per second), one `gufo decide` request (`decide.out`, second line) and one served request |
-| 7 | `qwen38-lens-q4` | same with `QUANT=q4`, id `qwen38-lens-q4`, `2400 36` | as step 5; Q4 ships as a model id only at top-1 >= 0.75 and Jaccard >= 0.60 |
-| 8 | `qwen38-lens-stock` | `... HOSTKIND=stock QUANT=q4 bash --noprofile --norc $K/gpu_job.sh qwen38-lens-stock $K/payloads/qwen38-lens-serve.sh 1500 36` | `op:"info"` reports `layer_select:false`; the anchor-only readout works; `stock-source-layer.json` is the documented error naming the host change |
+| 2, 4 | `qwen38-lens-small` | `... bash --noprofile --norc $K/gpu_job.sh qwen38-lens-small $K/payloads/qwen38-lens-small.sh 1200 16` | `hip-readout/hip_readout_test.log` ends in PASS (within 1e-3 of the double-precision reference). `g1-run/g1-compare.json`: top-1 >= 0.99, mean top-10 Jaccard >= 0.97, mean abs delta logprob of the reference top-1 <= 0.05 nat (all layers, all positions) |
+| 3 | `qwen38-lens-host-test` | `... bash --noprofile --norc $K/gpu_job.sh qwen38-lens-host-test $K/payloads/qwen38-lens-host-test.sh 900 28` | `host_test.log` ends in "Qwen hidden-state checks passed." |
+| 5 to 8 | `qwen38-lens-all` | `... MODSUFFIX=-v2 bash --noprofile --norc $K/gpu_job.sh qwen38-lens-all $K/payloads/qwen38-lens-all.sh 4200 42` | per part (`q8-hs`, `q4-hs`, `q4-stock`): `env.txt` (load, GTT, RSS), `timings.json`, `g3-compare.json` (G3), `decide.out` (`gufo decide`: info and one lens request), `stock-source-layer.json` (stock: the documented error). `MODSUFFIX` selects the module stores `modules-*-v2` |
+| G2 | `qwen38-lens-g2` | `... READOUT_BASE=$K/out/<qwen38-lens-all dir> bash --noprofile --norc $K/gpu_job.sh qwen38-lens-g2 $K/payloads/qwen38-lens-g2.sh 1500 34` | `<q>/g2-compare.json`: mean cosine per layer, Q8 >= 0.98 at every layer |
+
+Single-step forms: `qwen38-lens-hip-readout.sh` (300 s, 8 GiB), `qwen38-lens-g1.sh` (900 s, 16 GiB; `LAYERS=0,21,42,62,63
+PROMPT_LIMIT=4` is the cut-line form), and `qwen38-lens-serve.sh` with `HOSTKIND=hs|stock QUANT=q8|q4 [DO_G2=0]`. For Q8 use
+2400 s and 42 GiB; for Q4 use 1800 s and 28 GiB.
 
 Gates and where they come from: [EVALUATION.md](EVALUATION.md). G2 passes at mean cosine >= 0.98 at every layer for Q8 (`g2-compare.json`);
 G3 over layers 16 to 62: Q8 top-1 >= 0.85, mean top-10 Jaccard >= 0.70, anchor (layer 63) top-1 against the model's own final top-1 >= 0.95.
@@ -110,7 +126,7 @@ The compare invocations, by hand (all `python3 -I`, standard library plus numpy;
 ```sh
 python3 -I tools/eval/compare.py --ref $R/ref --readout <out>/g1-readout.json                      # G1 (step 4)
 python3 -I tools/eval/compare.py --ref $R/ref --readout <out>/readout.jsonl                        # G3 (steps 5, 7)
-python3 -I tools/eval/compare.py --ref $R/ref --readout <out>/readout.jsonl --acts <out>/acts      # G2 + G3 (step 5)
+python3 -I tools/eval/compare.py --ref $R/ref --readout <out>/readout.jsonl --acts <out>/acts      # G2 + G3
 ```
 
 Serving by hand (patched host, Q8), for debugging only (inside the kit for GPU use):

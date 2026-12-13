@@ -1,0 +1,1 @@
+{"error":{"message":"per-layer readout needs a Gufo host with hidden-state layer selection (gufo-org/gufo PR #2001); this host serves layer 63 only","type":"invalid_request_error","code":"invalid_request"}}

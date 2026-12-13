@@ -4,7 +4,7 @@
 # Variables (pass with `env VAR=value` before bash in the kit command):
 #   HOSTKIND=hs|stock   which installed module and host to use (default hs)
 #   QUANT=q8|q4     which GGUF (default q8)
-#   DO_G2=1         also capture the host residuals with jlens_capture_acts and run G2 (default 1 on HOST=hs)
+#   DO_G2=1         also capture the host residuals with the host-side dump tool and run G2 (default 1 on HOST=hs)
 #   MODSUFFIX=      suffix of the module store directory (modules-hslayers$MODSUFFIX, modules-stock$MODSUFFIX)
 set -uo pipefail
 OUT=${1:?kit out dir}
@@ -79,13 +79,13 @@ kill -KILL $SPID 2>/dev/null; wait $SPID 2>/dev/null
 # Gate G2 (hosts with layer selection): the host's own residuals against the bf16 ones.
 if [ "$HOSTV" = hs ] && [ "${DO_G2:-1}" = 1 ]; then
   mkdir -p acts
-  B=${B:-$R/int/build-hs/extensions/build/qwen38_jlens/build}
+  DUMP=${DUMP:-$R/host/build-v041/tests/models/qwen/qwen_hidden_states_dump}   # tools/host/qwen_hidden_states_dump.cpp
   "$PY" -I -c "
 import json, sys
 for p in json.load(open(sys.argv[1]))['prompts']:
     print(p['id'], ','.join(map(str, p['token_ids'])))" "$EXT/tests/fixtures/prompts.json" > acts/prompts.txt
   # One model load for all prompts.
-  /run/current-system/sw/bin/time -v -o acts/capture.time "$B/jlens_capture_acts" --gguf "$GGUF" \
+  /run/current-system/sw/bin/time -v -o acts/capture.time "$DUMP" --gguf "$GGUF" \
     --prompts acts/prompts.txt --out-dir acts > acts/capture.log 2>&1 || rc_all=1
   "$PY" -I "$EXT/tools/eval/compare.py" --ref "$R/ref" --readout readout.jsonl --acts acts > g2-compare.json 2> g2-compare.err
   echo "g2 compare rc=$?" >> env.txt

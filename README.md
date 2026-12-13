@@ -11,11 +11,11 @@ GPU only (HIP, gfx1151). There is no CPU provider; the scalar readout in `src/jl
 ## Host requirement and the stock fallback
 
 The per-layer lens needs one small change in Gufo itself: `TextHiddenStateRequest::layers`, which lets an extension ask the
-Qwen text runner for the residual of chosen decoder layers instead of the last one. That change is written, tested on the CPU
-and not yet merged:
+Qwen text runner for the residual of chosen decoder layers instead of the last one. The change is a pull request, not yet merged:
 
-- branch `feat/text-hidden-state-layers` of `mecattaf/gufo` (on upstream main), and the same commit on tag v0.41.0 as
-  `v0.41.0-hidden-layers` (Extension API 0.3.77, so a manifest floor of `>= 0.3.76` loads on both).
+- [gufo-org/gufo#2001](https://github.com/gufo-org/gufo/pull/2001) (branch `feat/text-hidden-state-layers` of `mecattaf/gufo`).
+  Its Qwen HIP test passes on gfx1151. The same commit on tag v0.41.0 is branch `v0.41.0-hidden-layers` (Extension API 0.3.77,
+  so a manifest floor of `>= 0.3.76` loads on both). That branch is the host every per-layer measurement here ran on.
 - the extension detects the field at compile time (`requires(TextHiddenStateRequest r) { r.layers; }`), so one source tree
   builds against both hosts, and also checks the runner's reported `layer_count` at run time.
 
@@ -25,7 +25,8 @@ and not yet merged:
 | Stock Gufo v0.41.0 (API 0.3.76) | **the anchor only**: `layers: [63]`, the model's own next-token distribution through this extension's head path. Any source layer is rejected with `invalid_argument` naming the missing host change. `{"op":"info"}` reports `layer_select: false`. |
 
 The per-layer lens is **not possible on stock Gufo** through any public surface. Nothing is faked: on a stock host the
-extension says so rather than answering from another layer. See [docs/STATUS.md](docs/STATUS.md) for what has run.
+extension says so rather than answering from another layer. Both behaviours were run on the GPU
+([docs/STATUS.md](docs/STATUS.md)).
 
 One request for all 64 layers costs 13 prefill passes on the host change as written (one pass taps at most 5 layers); see
 [docs/HARDWARE.md](docs/HARDWARE.md).
@@ -74,9 +75,18 @@ model through the public text API (`<gufo/ext/text.hpp>`).
 
 ## Quality
 
-[docs/QUALITY.md](docs/QUALITY.md) labels every claim written, compiled, cpu-tested, measured or assumed. At this commit
-nothing has run on the GPU: the device readout, the host change and the parity gates (G1 to G3, [docs/EVALUATION.md](docs/EVALUATION.md))
-are not run.
+[docs/QUALITY.md](docs/QUALITY.md) labels every claim written, compiled, cpu-tested, measured or assumed. Measured on gfx1151
+against a bf16 Hugging Face reference: 8 prompts, 193 positions, every layer ([docs/EVALUATION.md](docs/EVALUATION.md)).
+
+| Gate | Q8 (default) | Q4 | Threshold |
+| --- | --- | --- | --- |
+| G1, lens math on the device (reference activations) | top-1 1.0000, Jaccard 0.99999 | (same readout) | 0.99, 0.97 |
+| G3, `gufo serve decision` end to end, layers 16 to 62 | top-1 0.979, top-10 Jaccard 0.968 | 0.936, 0.905 | Q8 0.85, 0.70; Q4 0.75, 0.60 |
+| G3, anchor layer 63 against the model's own top-1 | 0.984 | 0.964 | 0.95 (Q8) |
+| G2, host activations against bf16, mean cosine per layer | G2_README_Q8 | G2_README_Q4 | Q8 0.98 at every layer |
+
+One request for every layer and position of a 30-token prompt takes about 3 s on Q8. GTT peaks at 38.8 GB on Q8 and 25.0 GB
+on Q4 ([docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ## How it works
 

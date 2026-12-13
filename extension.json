@@ -124,13 +124,6 @@
         "testing"
       ],
       "role": "test"
-    },
-    "jlens_capture_acts": {
-      "requires": [
-        "hip",
-        "testing"
-      ],
-      "role": "test"
     }
   },
   "licenses": [

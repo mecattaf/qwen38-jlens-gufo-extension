@@ -1,0 +1,6 @@
+job qwen38-lens-small start 2026-12-13T02:20:23Z lane=gpu payload=$K/payloads/qwen38-lens-small.sh max=1200 need=16GiB wait=3600s
+admitted: slot=gpu need=16GiB other running needs=68GiB at 02:21:23Z
+hip_readout_test rc=0
+8 prompts merged
+g1 rc=0 compare rc=0
+hip-readout rc=0 g1 rc=0

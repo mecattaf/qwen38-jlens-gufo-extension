@@ -200,18 +200,8 @@ gufo_extension_target(
   LINK_LIBRARIES gufo_qwen38_jlens_qwen gufo_qwen38_jlens_hip gufo_ext_hip gufo_ext_runtime
 )
 
-# The gate-G2 capture: the host's residual stream as .npy (needs the GPU).
-gufo_extension_target(
-  NAME jlens_capture_acts
-  SOURCES tools/jlens_capture_acts.cpp
-  LINK_LIBRARIES gufo_qwen38_jlens_qwen gufo_ext_runtime gufo_ext_core
-)
-# A standalone tool has no host to register the in-tree Qwen text provider; in an in-tree build the tool links the Qwen
-# module and registers it itself (tools/jlens_capture_acts.cpp). Test role only; the SDK route never builds this target.
-if(TARGET jlens_capture_acts AND TARGET gufo_qwen_hip)
-  target_link_libraries(jlens_capture_acts PRIVATE gufo_qwen_hip)
-  target_compile_definitions(jlens_capture_acts PRIVATE JLENS_CAPTURE_REGISTER_QWEN=1)
-endif()
+# The gate-G2 capture is tools/host/qwen_hidden_states_dump.cpp, built inside a Gufo checkout (docs/RECIPES.md):
+# outside a Gufo host nothing registers the in-tree Qwen provider, and an extension may not link the Qwen module.
 
 # CPU tests of the base-agnostic lens code (jlens-core). The scalar reference
 # readout is compiled into test targets only; the provider never links it.

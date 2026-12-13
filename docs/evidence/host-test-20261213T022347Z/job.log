@@ -1,0 +1,3 @@
+job qwen38-lens-host-test start 2026-12-13T02:23:47Z lane=gpu payload=$K/payloads/qwen38-lens-host-test.sh max=900 need=28GiB wait=3600s
+admitted: slot=gpu need=28GiB other running needs=26GiB at 02:43:48Z
+qwen_text_hidden_states_test rc=0

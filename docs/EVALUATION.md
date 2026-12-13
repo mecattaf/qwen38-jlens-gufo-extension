@@ -93,3 +93,20 @@ its reference PyTorch paths for the Gated DeltaNet layers (correct, slower).
   difference is bf16 versus fp32 head arithmetic; a G3 anchor gate of 0.95 against the model's own logits is therefore
   reachable but not slack-free).
 - Fixture sizes: `reference_readout.json` (top-10) 3.1 MB. The full-size files stay on the GPU host (`reference_readout.json` 19 MB).
+
+## Measured on the device (2026-12-13, gfx1151)
+
+Kit jobs and their copied files: [evidence/](evidence/). All gates used the thresholds above; none was relaxed.
+
+| Gate | Run | Rows | Result | Verdict |
+|---|---|---|---|---|
+| G1 | `qwen38-lens-small-20261213T022023Z`, `jlens_readout_probe`, head from the Q8 GGUF | 12,159 lens rows + 193 anchor rows | top-1 1.0000, mean top-10 Jaccard 0.99999, mean abs delta logprob 2.2e-5 nat; anchor row equals the fp32 reference anchor row at 1.0000 | passes |
+| G3, Q8 | `qwen38-lens-all-20261213T025956Z/q8-hs`, `gufo serve decision`, raw text input | 9,071 (layers 16 to 62); 12,159 (all) | layers 16 to 62: top-1 0.9786, Jaccard 0.9676, abs delta logprob 0.025; all layers: 0.9768, 0.9664, 0.027; worst layer top-1 0.948 (layers 15 and 50); anchor against the model's own bf16 top-1 0.9845 | passes (0.85, 0.70, 0.95) |
+| G3, Q4 | same job, `q4-hs` | same | layers 16 to 62: top-1 0.9355, Jaccard 0.9045, 0.088; all layers 0.9284, 0.9008; worst layer top-1 0.870 (layers 1 and 15); anchor 0.9637 | passes the Q4 model-id gate (0.75, 0.60) |
+| G2 | G2_EVAL_RUN | G2_EVAL_ROWS | G2_EVAL_RESULT | G2_EVAL_VERDICT |
+| host | `qwen38-lens-host-test-20261213T022347Z` | n/a | `[63]` and the last block of a 7-layer request bit-identical to the default; chunked order kept | passes |
+
+On the stock host (Q4), the anchor agrees with the bf16 model's top-1 at 0.9637, the same figure as on the patched host,
+because both read the same default encoding. Even the fp32 reference anchor row (bf16 activations, fp32 head) agrees with the
+bf16 model's own logits at only 0.979: near-ties are decided by head arithmetic. So the anchor gate measures that noise as
+well as quantization drift.

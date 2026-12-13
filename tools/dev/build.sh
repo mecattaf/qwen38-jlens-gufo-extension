@@ -5,7 +5,7 @@ W=${W:-/var/tmp/extension-tests}
 I=$W/qwen38-jlens/int
 Q=$W/qwen38-jlens/qs
 EXT=$I/src
-TARGETS="gufo_qwen38_jlens gufo_qwen38_jlens_qwen gufo_qwen38_jlens_hip qwen38_jlens_hip_readout_test jlens_readout_probe qwen38_jlens_qwen_source_test qwen38_jlens_qwen_decider_test qwen38_jlens_qwen_head_test qwen38_jlens_qwen_tokenizer_test qwen38_jlens_core_pt_reader_test qwen38_jlens_core_lens_test qwen38_jlens_core_negative_test qwen38_jlens_core_readout_ref_test qwen38_jlens_core_contract_test qwen38_jlens_core_real_file_test jlens_capture_acts"
+TARGETS="gufo_qwen38_jlens gufo_qwen38_jlens_qwen gufo_qwen38_jlens_hip qwen38_jlens_hip_readout_test jlens_readout_probe qwen38_jlens_qwen_source_test qwen38_jlens_qwen_decider_test qwen38_jlens_qwen_head_test qwen38_jlens_qwen_tokenizer_test qwen38_jlens_core_pt_reader_test qwen38_jlens_core_lens_test qwen38_jlens_core_negative_test qwen38_jlens_core_readout_ref_test qwen38_jlens_core_contract_test qwen38_jlens_core_real_file_test"
 CFG=(-DQWEN38_JLENS_Q4_GGUF=/opt/models/weights/gufoext-qwen38-27b-ud-q4-k-xl-gguf/Qwen3.8-27B-UD-Q4_K_XL.gguf
      -DQWEN38_JLENS_TOKENIZER_JSON=$W/qwen38-jlens/tok/tokenizer.json
      -DQWEN38_JLENS_HEAD_REFERENCE=$Q/ref/qwen_head_q4.json

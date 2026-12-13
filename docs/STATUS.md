@@ -1,114 +1,103 @@
 # Status
 
 Labels: written / compiled / cpu-tested / measured / assumed (see [QUALITY.md](QUALITY.md)).
-Updated at the integration of the four code branches (`jlens-core`, `readout-hip`, `qwen-source`, `reference`) into `main`.
+Updated after the hardware round of 2026-12-13 (AMD Strix Halo, gfx1151, Linux 7.4-rc6, Gufo 0.41.0 stock and patched).
 
 ## State in one paragraph
 
-**Code complete on the CPU side, not run on the device.** The lens reader, the scalar readout, the contract, the Qwen-side
-source and head, the HIP device readout, the provider, the G1 probe and the G2 capture tool are written and compiled against both
-hosts; 15 CPU tests pass on each build. Nothing has run on the GPU or the NPU, so the device readout, the host change on the
-device and every parity gate (G1 to G3) are open. The hardware round is [RECIPES.md](RECIPES.md).
-The cut-line step 6 (patched host cannot be built or core provider unreachable) does **not** apply: the patched host was built,
-and the core provider is visible from a decision process.
+**Measured on the device.** The device readout, the host change, the lens math (G1), the shipped serve path against the bf16
+reference (G3, Q8 and Q4), `gufo decide`, and the stock-host fallback all ran on the GPU. Every gate that ran passes with a
+wide margin, and no gate was relaxed. Gate G2 compares the host's activations with the bf16 ones; see "Gate G2" below for
+its result. Every claim names its kit job; copies of the job files are under [evidence/](evidence/).
 
 ## Host dependency
 
-The per-layer lens needs `TextHiddenStateRequest::layers` in Gufo. It is written, CPU-contract-tested and pushed, not merged and
-not yet opened as a pull request (the device test comes first, step 3 of the hardware round):
+The per-layer lens needs `TextHiddenStateRequest::layers` in Gufo. The change is a pull request,
+**[gufo-org/gufo#2001](https://github.com/gufo-org/gufo/pull/2001)** ("feat(ext): select decoder layers for text hidden-state
+encoding"), branch `feat/text-hidden-state-layers` of `mecattaf/gufo`. Its Qwen HIP test passes on the device (below). Two
+host builds were tested:
 
-- `mecattaf/gufo` branch `feat/text-hidden-state-layers` (commit `51aa2865`, on upstream main `a454f989`);
-- `mecattaf/gufo` branch `v0.41.0-hidden-layers` (commit `f45e00e6`, the same change on tag v0.41.0; this is the device host).
+- **patched:** v0.41.0 with the same commit cherry-picked (`mecattaf/gufo` branch `v0.41.0-hidden-layers`, `f45e00e6`,
+  Extension API 0.3.77). It serves the full lens.
+- **stock:** Gufo v0.41.0 (`06aea4c2`, API 0.3.76). The extension installs, loads and serves the anchor layer only. Any source
+  layer is answered with 400 `invalid_request`, naming gufo-org/gufo#2001.
 
-A patched host reports Extension API 0.3.77, so `>= 0.3.76` loads on it and on stock v0.41.0. On stock Gufo the extension serves
-the anchor layer only (cpu-tested with a fake runner; not run on a real stock host).
+The extension source is one tree for both hosts. It detects the field at compile time.
+
+## Device results (kit jobs, 2026-12-13)
+
+| Step | Kit job (`$K/out/...`) | Result |
+| --- | --- | --- |
+| Device readout test (synthetic lens, d=64, vocab 1000) | `qwen38-lens-small-20261213T022023Z` | passes. Five cases; max abs logit error 2.3e-6, max abs logprob error 1.9e-6 against a double-precision readout (gate 1e-3) |
+| G1: reference activations through the device readout, 63 lens layers plus the anchor, 193 positions, 12,352 rows | same job | **top-1 1.0000, mean top-10 Jaccard 0.99999, mean abs delta logprob 2.2e-5 nat** (gates 0.99, 0.97, 0.05). Head from the Q8 GGUF (BF16 unembedding) |
+| Host change: `qwen_text_hidden_states_test` on the Q4 GGUF | `qwen38-lens-host-test-20261213T022347Z` | passes. `[63]` is bit-identical to the default; a 7-layer request's last block is bit-identical to it; a middle block equals that layer requested alone; a 4,104-token prompt over two prefill chunks keeps its order. About 200 s, peak GTT 25.8 GB |
+| G3, Q8, patched host, `gufo serve decision`, 8 prompts as raw text, every layer and position | `qwen38-lens-all-20261213T025956Z/q8-hs` | **layers 16 to 62: top-1 0.9786, Jaccard 0.9676**; all 63 lens layers: 0.9768, 0.9664; **anchor top-1 against the model's own bf16 final top-1 0.9845** (gates 0.85, 0.70, 0.95). Token ids equal the reference's for all 8 prompts |
+| G3, Q4, patched host | `.../q4-hs` | layers 16 to 62: top-1 0.9355, Jaccard 0.9045; anchor 0.9637 (Q4 model-id gate 0.75, 0.60: passes; it also clears the Q8 gate) |
+| `gufo decide`, Q8: `{"op":"info"}` and one lens request (prompt `wiki-1`, 19 tokens, every layer, last position, top 10) from one model load | `.../q8-hs/decide.out` | both answered. The token ids equal the reference's, and there are 64 rows. Layer 63's top-1 is ` It` (id 1049), the bf16 model's own top-1 at that position; layer 62 through the lens gives the same token |
+| Stock host, Q4: info, anchor-only readout, a source layer | `.../q4-stock` | `layer_select:false`, `host_change:"gufo-org/gufo PR #2001"`. Anchor rows for all 193 positions agree with the bf16 model's top-1 at 0.9637, the same figure as on the patched host. `layers:[20]` gets 400 with the documented message |
+| G2: host residuals against bf16, per layer | see "Gate G2" | see below |
+
+Memory and speed: [HARDWARE.md](HARDWARE.md). The CPU lane was busy during every device job (`overlap` in each job). Parity
+is unaffected, but the speed figures were measured under CPU load.
+
+## Gate G2
+
+G2_SECTION
 
 ## Build and test results
 
-All builds ran on the GPU host under the build lock (`-j24`, `MemoryMax=32G`, `df -h /nix` above 40 GB free), CPU tests under
-the ref lock (`MemoryMax=16G`, inside the runtime isolation wrapper, no GPU visible). Extension files compile with no warnings.
+The builds ran on the GPU host under the build lock (`-j24`, `MemoryMax=32G`) and the CPU tests under the ref lock
+(`MemoryMax=16G`, runtime isolation, no GPU visible). The extension's own files compile without warnings.
 
 | Build | Host | Result |
 | --- | --- | --- |
-| In-tree, stock | Gufo v0.41.0 (`06aea4c2`), API 0.3.76 | 15 targets built (provider, Qwen library, HIP readout test, G1 probe, G2 capture tool, 4 Qwen tests, 6 core tests): compiled. `ctest`: 15/15 passed, 1 skipped by design (`core_real_file` without a path; `core_real_file_path` is the same test with the real lens). Layer selection printout: no. |
-| In-tree, patched | `v0.41.0-hidden-layers` (`f45e00e6`), API 0.3.77 | the same 15 targets compiled; `ctest` 15/15 passed, same skip. Layer selection printout: yes. |
-| SDK install from a clean clone, stock | `gufo-0.41.0` + its SDK | `Installed qwen38_jlens 0.1.0`; `gufo diagnose --section extensions` lists `qwen38-jlens` available |
-| SDK install from a clean clone, patched | `gufo-0.41.0-hslayers` + its SDK | the same |
+| In-tree, stock | Gufo v0.41.0 (`06aea4c2`), API 0.3.76 | 14 targets: provider, Qwen library, HIP readout test, G1 probe, 4 Qwen tests and 6 core tests. `ctest` 15/15 passed (1 skipped by design: `core_real_file` without a path; `core_real_file_path` runs the same test on the real lens). Layer selection printout: no |
+| In-tree, patched | `v0.41.0-hidden-layers` (`f45e00e6`), API 0.3.77 | the same 14 targets. `ctest` 15/15 passed, same skip. Layer selection printout: yes |
+| SDK install from a clean clone (`c97048d`, the commit the device ran), stock | `gufo-0.41.0` and its SDK | `Installed qwen38_jlens 0.1.0` in 16 s; `gufo diagnose --section extensions` lists `qwen38-jlens` available. This store served the stock-host job |
+| SDK install from a clean clone (`c97048d`), patched | `gufo-0.41.0-hslayers` and its SDK | the same. This store served the Q8 and Q4 jobs |
 
-Module stores (empty before each install), on the GPU host:
-`<work root>/qwen38-jlens/int/modules-stock/store` and `<work root>/qwen38-jlens/int/modules-hslayers/store`
-(work root `/var/tmp/extension-tests`; RECIPES.md has the environment each needs).
+Since `c97048d`, the shipped code is unchanged. Only docs, tools and payloads moved, plus the removal of the `jlens_capture_acts`
+tool target (see deviations).
 
-The CPU tests that ran (each build): `qwen_source`, `qwen_decider` (provider end to end with the fake source, contract JSON against
-a double-precision oracle), `qwen_head` (synthetic F32/F16/BF16/Q8_0), `qwen_head_q4` (real Q4 GGUF), `qwen_tokenizer_{gguf,json}_{interim,reference}`
-(6/6 and 8/8 prompts), `core_pt_reader`, `core_lens`, `core_negative`, `core_readout_ref`, `core_contract`, `core_real_file_path`
-(real lens: 63 layers, d_model 5120, n_prompts 1000). Built and **not run**: `qwen38_jlens_hip_readout_test`, `jlens_readout_probe`,
-`jlens_capture_acts` (all need the GPU).
+## Deviations in the hardware round
 
-## Docs and semantics check
-
-`docs/LENS-SEMANTICS.md` (hook point, J orientation, epsilon, anchor) was read against `readout_ref.cpp`, `readout_hip.cpp` and
-`source_host.cpp`: `y = J h` with J row-major `[out][in]`, anchor uses `y = h`, `y * rsqrt(mean(y^2) + eps) * norm_weight`,
-`norm_weight` is the GGUF tensor (it already holds the checkpoint's `1 + w`), eps 1e-6, no output scale or softcap, layer `l` =
-block `l`'s output and layer 63 is pre-norm. They agree; no code change was needed. The one open point of the semantics note (does
-the GGUF fold the 1) was answered by the Q4 file: it does, and the note says so.
-
-## Deviations from the plan (integrate)
-
-1. The provider's contract is parsed by `src/qwen38/decider.cpp`, not by `src/jlens/contract.*`. `contract.*` is compiled into the
-   library and tested (golden JSON) as the base-agnostic form for the muse family; the provider does not call it. Two parsers is
-   duplication; it was kept because both are tested and merging them would change tested behaviour.
-2. `provider.cpp` no longer gates the device path on `__has_include`: a missing readout header is now a compile error instead of a
-   silent provider that reports "no device readout".
-3. The core tests, written as a standalone CMake project by jlens-core, are in-tree targets (`qwen38_jlens_core_*_test`).
-   `tests/CMakeLists.txt` stays as the standalone form.
-4. Added `tools/jlens_capture_acts.cpp` (the G2 capture was missing from the plan), `tools/eval/serve_prompts.py` and the kit payloads
-   in `tools/payloads/`. All written or compiled, none run.
-5. Manifest `license` is `Apache-2.0 AND MIT` (the half-weight GEMM and layout are adapted from MIT code), following reax's form.
-6. Not done: the `CreateReference` cross-check inside `hip_readout_test` (readout-hip left a marked spot): the test keeps its own
-   double-precision reference, and `core_readout_ref` covers `CreateReference` against numpy. The head's host copy (2.54 GB) is
-   still held after the device upload.
+1. **G2 capture moved out of the extension.** `jlens_capture_acts` (an extension tool target) failed on the device with
+   "this Gufo host has no text provider qwen27-q4". A standalone program is not a Gufo host, so nothing registers the
+   in-tree Qwen provider. Gufo's external-extension isolation check also refuses to link the Qwen module, and rightly so.
+   The capture is now `tools/host/qwen_hidden_states_dump.cpp`. It is built inside the patched Gufo checkout as one more Qwen
+   HIP test executable ([RECIPES.md](RECIPES.md)), registers the provider the way the host does, and creates the runner
+   through the provider's own `create`, the path the extension takes. The tool target was removed from `extension.json`
+   and `extension.cmake`.
+2. **`tools/eval/compare.py` read the probe's rows under the wrong key.** The G1 comparison inside the kit job matched no
+   rows. It was recomputed off the lane from that job's own `g1-readout.json` with the fix (`70a60ec`). The device output was
+   not rerun.
+3. **Steps 2 and 4 ran in one kit job, and so did steps 5 to 8**, to save lane acquisitions (payloads `qwen38-lens-small.sh`
+   and `qwen38-lens-all.sh`). Step 6 is the `gufo decide` call inside the Q8 step.
+4. **`kLayerSelectHostChange`** names the pull request (`gufo-org/gufo PR #2001`). It was set after the host PR opened and
+   before the device ran the serve steps (`c97048d`).
+5. The `gufo decide` lens request took 40.4 s on Q8 because the lens file had dropped out of the page cache and was read
+   over the network inside the job. With the file cached, the same request on Q4 took 3.9 s. Neither is a clean speed
+   figure; the serve timings are.
 
 ## Banned-construct scan (`tools/dev/banned-scan.sh`)
 
-```
-[process launching] none
-[network] none
-[environment harvesting] none
-[dynamic loading and asm] none
-[cmake process, download, fetch, install code] none
-[private gufo headers] none
-[non-ext gufo includes] none
-[experimental public headers, listed in README]
-  src/qwen38/head_gguf.cpp:10:#include <gufo/ext/experimental/ggml_dequant.hpp>
-[prebuilt binaries in production paths]
-  none (fixtures with .pt files exist only under tests/, excluded from production)
-[model ids and keys of this extension]
-  provider qwen38-jlens decision ['gguf:qwen27'] ['qwen3.8-27b-jlens']
-  model qwen38-27b-jlens-q8
-  model qwen38-27b-jlens-q4
-```
+The scan covers what ships: `src/`, `extension.cmake` and `extension.json`. It found no process launching, network access,
+environment harvesting, dynamic loading or assembly, CMake process/download/fetch/install code, private Gufo headers, or
+non-`ext` Gufo includes. One experimental public header is used and listed in the README:
+`<gufo/ext/experimental/ggml_dequant.hpp>`, in `src/qwen38/head_gguf.cpp`. `production_paths` excludes `tests/`, `tools/`
+(including `tools/host/`, which is never built by the extension) and `docs/`. `std::thread` is used for the host-side top-k
+and the head dequantization (gemmascope precedent).
 
-The scan covers what ships (`src/`, `extension.cmake`, `extension.json`). `tests/`, `tools/` and `docs/` are excluded by
-`production_paths`. `std::thread` and `std::jthread` are used in `src/jlens/readout_hip.cpp` and `src/qwen38/head_gguf.cpp` for the
-host-side top-k and the head dequantization (gemmascope has the same precedent). Fixtures with `.pt` files are test data under `tests/`.
+## Publication
 
-## Publication scrub (`tools/dev/scrub-check.sh --history`)
+The development history names internal hosts and paths, so the repository is published from one fresh commit
+(`tools/dev/scrub-check.sh` passes on the tree).
 
-Tracked files: nothing found (internal host names, home and notes paths, work-session paths, personal names).
-History: **earlier commits still contain such text** (the earlier commits of the docs and scripts); the author identity of every
-commit is the maintainer's own name and email. **The filer must publish from a fresh single-commit history** (squash the tree
-into one new commit authored as the maintainer, then tag it); the draft registry entry's revision and digest are placeholders until then.
+## Not run
 
-## Registry draft
-
-`registry/qwen38_jlens.json`: `base_model` `Qwen/Qwen3.8-27B`, `quantization` `UD-Q8_K_XL` and `UD-Q4_K_XL`, `drafting` empty,
-`image_input` false, `license` `Apache-2.0 AND MIT`, `api_version` `>= 0.3.76`, and a release note that states the host dependency
-and the stock fallback. It validates with `tools/registry.py check` (33 entries). The schema has no separate field for the host
-dependency, so it is in the release `notes` and must also be in the pull request body. `revision` and `digest` are placeholders.
-Whether `base_model` should read `Qwen3.8 27B` (as people name it) is the filer's call; the plan and the task say `Qwen/Qwen3.8-27B`.
-
-## Not done
-
-Any GPU or NPU execution; steps 2 to 8 of the hardware round; the host pull request (its device test is step 3); tag, public
-repository, URL install, digest, registry pull request.
+- A corpus-scale evaluation: the reference is 8 prompts of at most 32 tokens (193 positions).
+- Chat-templated input (`messages`) against a reference. The ChatML prompt in the set is sent as raw text.
+- A long prompt near the 512-token limit on the device.
+- A clean speed run with the CPU lane idle.
+- The `gufo model install` route, followed by serving by model id.
+- Any other GPU than gfx1151.

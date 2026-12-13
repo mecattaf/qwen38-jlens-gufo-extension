@@ -1,0 +1,5 @@
+job qwen38-lens-all start 2026-12-13T02:59:56Z lane=gpu payload=$K/payloads/qwen38-lens-all.sh max=4200 need=42GiB wait=3600s
+admitted: slot=gpu need=42GiB running cpu jobs=48GiB device share=0GiB at 03:18:43Z
+q8-hs rc=1 in 485 s
+q4-hs rc=1 in 216 s
+q4-stock rc=0 in 10 s

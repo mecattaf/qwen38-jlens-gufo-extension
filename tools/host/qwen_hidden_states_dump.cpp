@@ -106,6 +106,7 @@ int main(int argc, char** argv) {
   if (jobs.empty()) Die("no prompts in " + prompts_path);
   try {
     static gufo::ext::Registry registry;
+    registry.BeginExtension({.name = "qwen", .version = "", .source = ""});  // as the host does before an entry point
     qwen_provider_register(registry);
     const gufo::ext::TextProvider* provider = gufo::ext::FindTextProvider("qwen27-q4");
     if (provider == nullptr || provider->create == nullptr)

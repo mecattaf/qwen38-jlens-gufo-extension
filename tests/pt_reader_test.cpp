@@ -104,6 +104,23 @@ int main() {
     Expect(empty->items.size() == 3, "EMPTY_TUPLE / EMPTY_LIST / EMPTY_DICT");
   }
 
+  {
+    std::vector<std::uint8_t> levels(64, 0x85);
+    levels.front() = ')';
+    levels.push_back('.');
+    Expect(pk::Load(levels)->depth == 64, "depth boundary accepted");
+    levels.insert(levels.end() - 1, 0x85);
+    Expect(Throws<std::runtime_error>([&] { pk::Load(levels); }, "nesting limit"),
+           "nested tuple limit enforced");
+    std::vector<std::uint8_t> nodes(65537, ')');
+    nodes.back() = 0x85;
+    Expect(Throws<std::runtime_error>([&] { pk::Load(nodes); }, "node limit"),
+           "node budget applies across the program");
+    std::vector<std::uint8_t> marks(65, '(');
+    Expect(Throws<std::runtime_error>([&] { pk::Load(marks); }, "mark limit"),
+           "mark depth bounded separately");
+  }
+
   // Refusals, each with a precise message.
   Expect(Refuses("\x80\x02N.", "opcode 0x4e 'N' is not supported"), "NONE opcode refused");
   Expect(Refuses("\x80\x02\x8a\x01\x05.", "opcode 0x8a is not supported"), "LONG1 refused");

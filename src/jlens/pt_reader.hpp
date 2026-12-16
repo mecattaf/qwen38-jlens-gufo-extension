@@ -82,6 +82,9 @@ struct Node {
     kBool, kInt, kString, kTuple, kList, kDict, kGlobal, kStorage, kTensor
   };
   Kind kind{Kind::kInt};
+  // The reader builds containers bottom up. A nested container is complete.
+  std::size_t depth{1};
+  bool nested{false};
   bool b{false};
   std::int64_t i{0};
   std::string s;  // string value, or "module.name" for a global
@@ -100,6 +103,8 @@ struct Node {
 /// REDUCE, NEWFALSE, NEWTRUE, EMPTY_TUPLE, EMPTY_LIST, APPEND, APPENDS,
 /// SETITEM, SETITEMS, STOP. Allowed globals: torch._utils._rebuild_tensor_v2,
 /// torch.HalfStorage, collections.OrderedDict. Anything else throws.
+/// Lens metadata is limited to 65536 nodes and 64 levels. Memo references
+/// may share completed containers, but cannot modify them once nested.
 NodePtr Load(std::span<const std::uint8_t> data);
 
 }  // namespace pickle

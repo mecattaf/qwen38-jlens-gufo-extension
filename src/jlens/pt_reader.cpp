@@ -224,11 +224,8 @@ constexpr const char* kOrdered = "collections.OrderedDict";
   Fail("pickle: " + what + " at byte " + std::to_string(at));
 }
 
-NodePtr Make(Node::Kind k) {
-  auto n = std::make_shared<Node>();
-  n->kind = k;
-  return n;
-}
+constexpr std::size_t kMaxNodes = 65536;
+constexpr std::size_t kMaxDepth = 64;
 
 class Machine {
 public:
@@ -251,7 +248,10 @@ public:
         case 'r': Put(static_cast<std::uint32_t>(Int(4, "LONG_BINPUT index")), at); break;
         case 'h': Get(Byte("BINGET index"), at); break;
         case 'j': Get(static_cast<std::uint32_t>(Int(4, "LONG_BINGET index")), at); break;
-        case '(': marks_.push_back(stack_.size()); break;  // MARK
+        case '(':  // MARK
+          if (marks_.size() >= kMaxDepth) PFail("mark limit exceeded", at);
+          marks_.push_back(stack_.size());
+          break;
         case 'X': {  // BINUNICODE
           const std::uint64_t n = Int(4, "BINUNICODE length");
           if (n > d_.size() - pos_) PFail("BINUNICODE length " + std::to_string(n) + " overruns data", at);
@@ -267,7 +267,7 @@ public:
         case 'M': PushInt(Int(2, "BININT2")); break;
         case 't': {  // TUPLE
           const std::size_t m = PopMark(at);
-          MakeTuple(stack_.size() - m);
+          MakeTuple(stack_.size() - m, at);
           break;
         }
         case 0x85: MakeTuple(1, at); break;
@@ -295,6 +295,25 @@ public:
   }
 
 private:
+  NodePtr Make(Node::Kind kind) {
+    if (nodes_ >= kMaxNodes) PFail("node limit exceeded", pos_);
+    ++nodes_;
+    auto n = std::make_shared<Node>();
+    n->kind = kind;
+    return n;
+  }
+
+  // Check before taking ownership, so error cleanup also has bounded depth.
+  // Freezing nested containers keeps depths valid across shared memo entries.
+  void Link(Node& parent, Node& child, std::size_t at) {
+    if (&parent == &child || parent.nested) PFail("recursive or late container update", at);
+    if (child.depth >= kMaxDepth) PFail("nesting limit exceeded", at);
+    if (edges_ >= 4 * kMaxNodes) PFail("reference limit exceeded", at);
+    ++edges_;
+    parent.depth = std::max(parent.depth, child.depth + 1);
+    child.nested = true;
+  }
+
   unsigned Byte(const char* what) {
     if (pos_ >= d_.size()) PFail(std::string("data ends while reading ") + what, pos_);
     return d_[pos_++];
@@ -307,7 +326,7 @@ private:
     return v;
   }
   void Push(NodePtr n) {
-    if (stack_.size() >= (1U << 22)) PFail("stack too deep", pos_);
+    if (stack_.size() >= kMaxNodes) PFail("stack too deep", pos_);
     stack_.push_back(std::move(n));
   }
   void PushInt(std::int64_t v) {
@@ -332,7 +351,7 @@ private:
   }
   void Put(std::uint32_t idx, std::size_t at) {
     if (stack_.empty()) PFail("PUT on an empty stack", at);
-    if (memo_.size() >= (1U << 22) && memo_.find(idx) == memo_.end()) PFail("memo too large", at);
+    if (memo_.size() >= kMaxNodes && memo_.find(idx) == memo_.end()) PFail("memo too large", at);
     memo_[idx] = stack_.back();
   }
   void Get(std::uint32_t idx, std::size_t at) {
@@ -340,9 +359,10 @@ private:
     if (it == memo_.end()) PFail("GET of unset memo index " + std::to_string(idx), at);
     Push(it->second);
   }
-  void MakeTuple(std::size_t n, std::size_t at = 0) {
+  void MakeTuple(std::size_t n, std::size_t at) {
     NeedItems(n, at);
     auto t = Make(Node::Kind::kTuple);
+    for (std::size_t k = stack_.size() - n; k < stack_.size(); ++k) Link(*t, *stack_[k], at);
     t->items.assign(stack_.end() - static_cast<std::ptrdiff_t>(n), stack_.end());
     stack_.resize(stack_.size() - n);
     Push(std::move(t));
@@ -434,7 +454,10 @@ private:
     NeedItems(n + 1, at);
     const NodePtr& list = stack_[stack_.size() - n - 1];
     if (list->kind != Node::Kind::kList) PFail("APPEND(S) target is not a list", at);
-    for (std::size_t k = stack_.size() - n; k < stack_.size(); ++k) list->items.push_back(stack_[k]);
+    for (std::size_t k = stack_.size() - n; k < stack_.size(); ++k) {
+      Link(*list, *stack_[k], at);
+      list->items.push_back(stack_[k]);
+    }
     stack_.resize(stack_.size() - n);
   }
   void SetItems(std::size_t n, std::size_t at, bool marked = false) {
@@ -447,6 +470,8 @@ private:
       const NodePtr& key = stack_[k];
       if (key->kind != Node::Kind::kInt && key->kind != Node::Kind::kString)
         PFail("dict key is neither an int nor a string", at);
+      Link(*dict, *key, at);
+      Link(*dict, *stack_[k + 1], at);
       bool replaced = false;
       for (auto& kv : dict->dict) {
         if (kv.first->kind == key->kind && kv.first->i == key->i && kv.first->s == key->s) {
@@ -461,6 +486,7 @@ private:
   }
 
   std::span<const std::uint8_t> d_;
+  std::size_t nodes_{0}, edges_{0};
   std::size_t pos_{0};
   std::vector<NodePtr> stack_;
   std::vector<std::size_t> marks_;

@@ -134,10 +134,12 @@ QwenHead LoadQwenHead(const gufo::core::GgufReader& reader) {
     Fail(head.unembed_tensor_, "storage " + std::string(gufo::core::ToString(unembed.type)) +
                                    " has no row size for width " +
                                    std::to_string(width));
-  if (row_bytes * vocab > unembed.size_bytes)
+  if (vocab > head.unembed_.max_size() / width)
+    Fail(head.unembed_tensor_, "decoded matrix exceeds the vector size limit");
+  if (vocab > unembed.size_bytes / row_bytes)
     Fail(head.unembed_tensor_, "holds " + std::to_string(unembed.size_bytes) +
-                                   " bytes, " + std::to_string(row_bytes * vocab) +
-                                   " needed");
+                                   " bytes, expected " + std::to_string(vocab) +
+                                   " rows of " + std::to_string(row_bytes) + " bytes");
   head.unembed_type_ = gufo::core::ToString(unembed.type);
   const auto* source = static_cast<const std::uint8_t*>(unembed.data);
   {

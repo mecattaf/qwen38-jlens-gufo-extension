@@ -30,8 +30,7 @@ Stage the checkout (from the machine that holds it; the staged copy is plain fil
 rsync -a --delete --exclude .git ./ <gpu-host>:$I/src/
 ```
 
-Both hosts are built from one tree. The in-tree build needs the manifest key `gguf:qwen27` renamed in the staged copy only
-(core's own `qwen` extension owns it; the SDK route keeps the real key); `tools/dev/build.sh` does the rename.
+The 0.1.1 decision provider uses its own `gguf:qwen27-jlens` key in SDK and in-tree builds. The earlier builds below used 0.1.0.
 
 ```sh
 # in-tree builds of main against stock v0.41.0 and against v0.41.0-hidden-layers, CPU tests' binaries, the HIP test,

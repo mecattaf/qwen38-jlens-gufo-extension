@@ -10,8 +10,6 @@ CFG=(-DQWEN38_JLENS_Q4_GGUF=/mnt/library/weights/gufoext-qwen38-27b-ud-q4-k-xl-g
      -DQWEN38_JLENS_TOKENIZER_JSON=$W/qwen38-jlens/tok/tokenizer.json
      -DQWEN38_JLENS_HEAD_REFERENCE=$Q/ref/qwen_head_q4.json
      -DQWEN38_JLENS_REAL_LENS=/mnt/library/weights/gufoext-qwen38-27b-jacobian-lens/Qwen3.8-27B_jacobian_lens.pt)
-# In-tree builds refuse a second shipped owner of "gguf:qwen27" (core's qwen); rename in the staged copy only.
-sed -i 's/"gguf:qwen27"/"gguf:qwen27-jlens-intree"/' $EXT/extension.json
 rc=0
 for variant in ${VARIANTS:-stock hs}; do
   if [ $variant = stock ]; then src=$W/sdk/gufo-src; else src=$W/qwen38-jlens/host/v041; fi

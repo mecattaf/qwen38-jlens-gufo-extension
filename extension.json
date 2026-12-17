@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "name": "qwen38_jlens",
-  "version": "0.1.0",
-  "api_version": ">= 0.3.76",
+  "version": "0.1.1",
+  "api_version": ">= 0.3.110, < 0.3.111",
   "entry": "qwen38_jlens_register",
   "registration_target": "gufo_qwen38_jlens",
   "depends": [
@@ -16,7 +16,7 @@
       "id": "qwen38-jlens",
       "capability": "decision",
       "keys": [
-        "gguf:qwen27"
+        "gguf:qwen27-jlens"
       ],
       "model_ids": [
         "qwen3.8-27b-jlens"

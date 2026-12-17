@@ -8,9 +8,9 @@ Capability `decision`, provider `qwen38-jlens`, model id `qwen3.8-27b-jlens`, se
 
 GPU only (HIP, gfx1151). There is no CPU provider; the scalar readout in `src/jlens/readout_ref.cpp` exists for tests.
 
-## Gufo requirement for 0.1.1
+## Gufo requirement for 0.1.2
 
-Build against Gufo `e7b6c36e` with extension API 0.3.110. [Layer selection](https://github.com/gufo-org/gufo/pull/2001)
+Build against Gufo `1669d55c` with extension API 0.3.111. [Layer selection](https://github.com/gufo-org/gufo/pull/2001)
 has merged. The decision provider uses `gguf:qwen27-jlens` and delegates the actual GGUF probe to the host
 Qwen text provider. The file format and the `qwen` dependency are unchanged.
 
@@ -24,7 +24,7 @@ One request for all 64 layers costs 13 prefill passes on the host change as writ
 ## Install and run
 
 ```sh
-gufo extension install https://github.com/mecattaf/qwen38-jlens-gufo-extension@v0.1.1
+gufo extension install https://github.com/mecattaf/qwen38-jlens-gufo-extension@v0.1.2
 gufo model install qwen38-27b-jlens-q8      # UD-Q8_K_XL GGUF (31.5 GB) and the lens (3.3 GB); or qwen38-27b-jlens-q4
 gufo serve decision --model <Qwen3.8-27B-UD-Q8_K_XL.gguf> --lens <Qwen3.8-27B_jacobian_lens.pt>
 curl http://127.0.0.1:8080/v1/systemone -H 'Content-Type: application/json' \
@@ -34,7 +34,7 @@ curl http://127.0.0.1:8080/v1/systemone -H 'Content-Type: application/json' \
 `--lens` defaults to `Qwen3.8-27B_jacobian_lens.pt` beside the model directory. One request without a server:
 `gufo decide --model <gguf> --lens <pt> --request request.json`.
 
-Build requirements: a Gufo SDK (API 0.3.110) and the ROCm HIP toolchain for gfx1151, as for any Gufo HIP extension.
+Build requirements: a Gufo SDK (API 0.3.111) and the ROCm HIP toolchain for gfx1151, as for any Gufo HIP extension.
 Developing and testing: [docs/RECIPES.md](docs/RECIPES.md).
 
 ## Contract (`qwen38_jlens/1`)
@@ -51,7 +51,7 @@ serialized; there is no streaming. Full contract: [docs/CONTRACT.md](docs/CONTRA
 
 ## Gufo compatibility
 
-The manifest bounds the API to `>= 0.3.110, < 0.3.111` because the provider uses experimental headers.
+The manifest bounds the API to `>= 0.3.111, < 0.3.112` because the provider uses experimental headers.
 
 | Header | Used for | File |
 | --- | --- | --- |

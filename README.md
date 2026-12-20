@@ -8,9 +8,9 @@ Capability `decision`, provider `qwen38-jlens`, model id `qwen3.8-27b-jlens`, se
 
 GPU only (HIP, gfx1151). There is no CPU provider; the scalar readout in `src/jlens/readout_ref.cpp` exists for tests.
 
-## Gufo requirement for 0.1.2
+## Gufo requirement for 0.1.3
 
-Build against Gufo `1669d55c` with extension API 0.3.111. [Layer selection](https://github.com/gufo-org/gufo/pull/2001)
+The manifest declares API 0.3.111 or later; later 0.3 Gufo revisions accept it. Build against Gufo `1669d55c` with extension API 0.3.111. [Layer selection](https://github.com/gufo-org/gufo/pull/2001)
 has merged. The decision provider uses `gguf:qwen27-jlens` and delegates the actual GGUF probe to the host
 Qwen text provider. The file format and the `qwen` dependency are unchanged.
 
@@ -51,7 +51,7 @@ serialized; there is no streaming. Full contract: [docs/CONTRACT.md](docs/CONTRA
 
 ## Gufo compatibility
 
-The manifest bounds the API to `>= 0.3.111, < 0.3.112` because the provider uses experimental headers.
+The manifest declares API `>= 0.3.111` with no upper bound, so later 0.3 Gufo revisions accept it. The provider uses experimental headers, which Gufo may change; if a later revision breaks the build, a later release fixes it.
 
 | Header | Used for | File |
 | --- | --- | --- |

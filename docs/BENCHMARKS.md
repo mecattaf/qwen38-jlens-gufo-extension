@@ -25,8 +25,7 @@ HTTP (`/v1/systemone`), on one Strix Halo (gfx1151) host. The results are in
 
 ## What was measured
 
-The model has no `noul`, `choice` or `score` questions, so Gufo's canonical
-decision requests could not be sent. The requests below are the model's own
+The model has no `noul`, `choice` or `score` questions, so Gufo's canonical decision requests could not be timed. The requests below (suite `ops`) are the model's own
 `lens` requests ([docs/CONTRACT.md](CONTRACT.md)), written by `model-bench`'s
 decision table runner with a different request body:
 
@@ -44,7 +43,7 @@ number of tokens in the answer's `tokens` list over the request time. The rows
 returned are 4, 64, 2,624 (41 tokens) and 9,408 (147 tokens) per request, with
 the lens limit at 16,384 rows.
 
-<!-- bench:requests -->
+<!-- bench:ops -->
 | Workload | Words per input | Median request (ms) | Input throughput (tok/s) |
 | --- | ---: | ---: | ---: |
 | last-4-layers | 32 | 246.28 | 166 |
@@ -53,6 +52,21 @@ the lens limit at 16,384 rows.
 | all-layers-last | 256 | 9,533.07 | 30 |
 | all-layers-all-positions | 32 | 3,055.55 | 13 |
 | all-layers-all-positions | 128 | 7,890.68 | 19 |
+<!-- /bench -->
+
+## Declined requests
+
+Gufo's canonical decision requests (a ticket text with `noul`, `choice` and `score` questions, a picture, a recording) and the six standard examples are declined: the server refuses each with HTTP 400 (`the request needs "op": "info" or "lens"`), which the driver checked by sending every request once. They are not timed. The reason is stored with each point and in `samples/samples.json`.
+
+<!-- bench:requests -->
+| Workload | Words per input | Questions per request | Median request (ms) | Decisions (decisions/s) | Input throughput (tok/s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| text | 32 | 1 | N/A | N/A | N/A |
+| text | 512 | 1 | N/A | N/A | N/A |
+| text | 4,096 | 1 | N/A | N/A | N/A |
+| text | 512 | 16 | N/A | N/A | N/A |
+| image | 32 | 1 | N/A | N/A | N/A |
+| audio | 32 | 1 | N/A | N/A | N/A |
 <!-- /bench -->
 
 Loading is cold: the file cache was dropped before the launch, and readiness is
@@ -78,11 +92,7 @@ row's shape (`all-layers-last` with 256 words, `all-layers-all-positions` with
 ## What was not measured
 
 - **The Q8 model** (`qwen38-27b-jlens-q8`).
-- **Canonical decision cells:** text questions of 32, 512 and 4,096 words with
-  1 or 16 questions, and a picture and a recording. The model takes none of them.
-- **Standard decision examples:** Gufo's decision examples (`samples/`) ask
-  `noul`, `choice` and `score` questions, which the model does not answer, so
-  there are no samples.
+- **Canonical decision cells and standard examples:** declined (see above), not measured.
 - **Other requests:** `messages` or `tokens` input, other layer sets, a prompt
   near the 512-token limit, concurrency (Gufo serializes the calls of a decision
   model), and any run with another `--context`.

@@ -12,7 +12,9 @@
   "variants": {
     "default": {
       "label": "UD-Q4_K_XL GGUF with the jacobian lens",
-      "requires": ["weights"]
+      "requires": [
+        "weights"
+      ]
     }
   },
   "gufo": {
@@ -22,35 +24,148 @@
   },
   "tables": {
     "requests": {
+      "title": "Decision requests",
+      "description": "Gufo's canonical decision requests (a ticket text with noul, choice and score questions, a picture, a recording). The model declines all of them; its own requests are in the other tables.",
+      "fixed": {
+        "concurrency": 1
+      },
+      "axes": [
+        "workload",
+        "input_words",
+        "questions"
+      ],
+      "metrics": [
+        "request_median_s",
+        "decisions_per_s",
+        "input_tok_s"
+      ],
+      "points": [
+        {
+          "workload": "text",
+          "input_words": 32,
+          "questions": 1,
+          "unsupported": "The model answers no noul, choice or score questions: it has its own request format (info and lens), measured in the ops tables."
+        },
+        {
+          "workload": "text",
+          "input_words": 512,
+          "questions": 1,
+          "unsupported": "The model answers no noul, choice or score questions: it has its own request format (info and lens), measured in the ops tables."
+        },
+        {
+          "workload": "text",
+          "input_words": 4096,
+          "questions": 1,
+          "unsupported": "The model answers no noul, choice or score questions: it has its own request format (info and lens), measured in the ops tables."
+        },
+        {
+          "workload": "text",
+          "input_words": 512,
+          "questions": 16,
+          "unsupported": "The model answers no noul, choice or score questions: it has its own request format (info and lens), measured in the ops tables."
+        },
+        {
+          "workload": "image",
+          "input_words": 32,
+          "questions": 1,
+          "unsupported": "The model reads text only, in its own request format; it takes no picture or recording."
+        },
+        {
+          "workload": "audio",
+          "input_words": 32,
+          "questions": 1,
+          "unsupported": "The model reads text only, in its own request format; it takes no picture or recording."
+        }
+      ]
+    },
+    "ops": {
       "title": "Lens requests",
       "description": "The extension's own op lens requests to /v1/systemone, one at a time, on a raw text of the given words, top 10 tokens per row; the model has no noul, choice or score questions.",
-      "fixed": {"concurrency": 1},
-      "axes": ["workload", "input_words"],
-      "metrics": ["request_median_s", "input_tok_s"],
+      "fixed": {
+        "concurrency": 1
+      },
+      "axes": [
+        "workload",
+        "input_words"
+      ],
+      "metrics": [
+        "request_median_s",
+        "input_tok_s"
+      ],
       "points": [
-        {"workload": "last-4-layers", "input_words": 32},
-        {"workload": "last-4-layers", "input_words": 256},
-        {"workload": "all-layers-last", "input_words": 32},
-        {"workload": "all-layers-last", "input_words": 256},
-        {"workload": "all-layers-all-positions", "input_words": 32},
-        {"workload": "all-layers-all-positions", "input_words": 128}
+        {
+          "workload": "last-4-layers",
+          "input_words": 32
+        },
+        {
+          "workload": "last-4-layers",
+          "input_words": 256
+        },
+        {
+          "workload": "all-layers-last",
+          "input_words": 32
+        },
+        {
+          "workload": "all-layers-last",
+          "input_words": 256
+        },
+        {
+          "workload": "all-layers-all-positions",
+          "input_words": 32
+        },
+        {
+          "workload": "all-layers-all-positions",
+          "input_words": 128
+        }
       ]
     },
     "loading": {
       "title": "Loading time",
       "fixed": {},
-      "axes": ["model_variant"],
-      "metrics": ["load_ready_s"]
+      "axes": [
+        "model_variant"
+      ],
+      "metrics": [
+        "load_ready_s"
+      ]
     },
     "memory": {
       "title": "Memory occupation",
-      "description": "Peak device memory of the server over a lens request of every layer at the last position (256 words) or at every position (128 words).",
+      "description": "Peak device memory of the server over a lens request of every layer at the last position (256 words) or at every position (128 words). The canonical text, picture and recording rows are unsupported, as in the requests table.",
       "fixed": {},
-      "axes": ["workload"],
-      "metrics": ["peak_device_memory_bytes"],
+      "axes": [
+        "workload"
+      ],
+      "metrics": [
+        "peak_device_memory_bytes"
+      ],
       "points": [
-        {"workload": "all-layers-last", "memory_shape": {"workload": "all-layers-last", "input_words": 256}},
-        {"workload": "all-layers-all-positions", "memory_shape": {"workload": "all-layers-all-positions", "input_words": 128}}
+        {
+          "workload": "text",
+          "unsupported": "The model answers no noul, choice or score questions: it has its own request format (info and lens), measured in the ops tables."
+        },
+        {
+          "workload": "image",
+          "unsupported": "The model reads text only, in its own request format; it takes no picture or recording."
+        },
+        {
+          "workload": "audio",
+          "unsupported": "The model reads text only, in its own request format; it takes no picture or recording."
+        },
+        {
+          "workload": "all-layers-last",
+          "memory_shape": {
+            "workload": "all-layers-last",
+            "input_words": 256
+          }
+        },
+        {
+          "workload": "all-layers-all-positions",
+          "memory_shape": {
+            "workload": "all-layers-all-positions",
+            "input_words": 128
+          }
+        }
       ]
     }
   },

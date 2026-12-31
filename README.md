@@ -10,7 +10,7 @@ GPU only (HIP, gfx1151). There is no CPU provider; the scalar readout in `src/jl
 
 ## Gufo requirement for 0.1.4
 
-The manifest declares API 0.3.111 or later; later 0.3 Gufo revisions accept it. Build against Gufo `1669d55c` with extension API 0.3.111. [Layer selection](https://github.com/gufo-org/gufo/pull/2001)
+The manifest declares API 0.3.111 or later; later 0.3 Gufo revisions accept it. Release 0.1.4 was built and benchmarked on Gufo v0.46.0 (API 0.3.154). [Layer selection](https://github.com/gufo-org/gufo/pull/2001)
 has merged. The decision provider uses `gguf:qwen27-jlens` and delegates the actual GGUF probe to the host
 Qwen text provider. The file format and the `qwen` dependency are unchanged.
 
@@ -34,7 +34,7 @@ curl http://127.0.0.1:8080/v1/systemone -H 'Content-Type: application/json' \
 `--lens` defaults to `Qwen3.8-27B_jacobian_lens.pt` beside the model directory. One request without a server:
 `gufo decide --model <gguf> --lens <pt> --request request.json`.
 
-Build requirements: a Gufo SDK (API 0.3.111) and the ROCm HIP toolchain for gfx1151, as for any Gufo HIP extension.
+Build requirements: a Gufo SDK (API 0.3.111 or later) and the ROCm HIP toolchain for gfx1151, as for any Gufo HIP extension.
 Developing and testing: [docs/RECIPES.md](docs/RECIPES.md).
 
 ## Contract (`qwen38_jlens/1`)

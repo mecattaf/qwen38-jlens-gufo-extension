@@ -1,0 +1,58 @@
+{
+  "schema": "gufo-model-bench/1",
+  "category": "decision",
+  "model": {
+    "id": "qwen38-27b-jlens-q4",
+    "docs": "qwen38-27b-jlens-q4",
+    "label": "Qwen3.8-27B jacobian lens, Q4"
+  },
+  "files": {
+    "weights": "Qwen3.8-27B-UD-Q4_K_XL.gguf, with Qwen3.8-27B_jacobian_lens.pt beside it (gufo model install qwen38-27b-jlens-q4)"
+  },
+  "variants": {
+    "default": {
+      "label": "UD-Q4_K_XL GGUF with the jacobian lens",
+      "requires": ["weights"]
+    }
+  },
+  "gufo": {
+    "service": "decision",
+    "readiness": "/ready",
+    "args": []
+  },
+  "tables": {
+    "requests": {
+      "title": "Lens requests",
+      "description": "The extension's own op lens requests to /v1/systemone, one at a time, on a raw text of the given words, top 10 tokens per row; the model has no noul, choice or score questions.",
+      "fixed": {"concurrency": 1},
+      "axes": ["workload", "input_words"],
+      "metrics": ["request_median_s", "input_tok_s"],
+      "points": [
+        {"workload": "last-4-layers", "input_words": 32},
+        {"workload": "last-4-layers", "input_words": 256},
+        {"workload": "all-layers-last", "input_words": 32},
+        {"workload": "all-layers-last", "input_words": 256},
+        {"workload": "all-layers-all-positions", "input_words": 32},
+        {"workload": "all-layers-all-positions", "input_words": 128}
+      ]
+    },
+    "loading": {
+      "title": "Loading time",
+      "fixed": {},
+      "axes": ["model_variant"],
+      "metrics": ["load_ready_s"]
+    },
+    "memory": {
+      "title": "Memory occupation",
+      "description": "Peak device memory of the server over a lens request of every layer at the last position (256 words) or at every position (128 words).",
+      "fixed": {},
+      "axes": ["workload"],
+      "metrics": ["peak_device_memory_bytes"],
+      "points": [
+        {"workload": "all-layers-last", "memory_shape": {"workload": "all-layers-last", "input_words": 256}},
+        {"workload": "all-layers-all-positions", "memory_shape": {"workload": "all-layers-all-positions", "input_words": 128}}
+      ]
+    }
+  },
+  "examples": []
+}

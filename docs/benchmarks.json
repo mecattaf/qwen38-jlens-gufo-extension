@@ -1,0 +1,327 @@
+{
+  "schema": "gufo-benchmarks/2",
+  "model": {
+    "id": "qwen38-27b-jlens-q4",
+    "name": "Qwen3.8-27B jacobian lens, Q4",
+    "category": "decision",
+    "summary": "Qwen3.8-27B (UD-Q4_K_XL GGUF) read through its Jacobian lens, served by the qwen38_jlens extension 0.1.4 on Gufo v0.46.0 (bfb658d) on a Strix Halo (gfx1151). Only the Q4 variant was measured.",
+    "variants": {
+      "default": {
+        "label": "UD-Q4_K_XL GGUF with the jacobian lens"
+      }
+    },
+    "format": "UD-Q4_K_XL GGUF with the eyes-ml Jacobian lens (Qwen3.8-27B_jacobian_lens.pt)",
+    "notes": [
+      "The model takes no noul, choice or score questions, so the requests are its own op lens: a raw text, a set of layers and the last or every position, top 10 tokens per row. The canonical decision cells (text, picture and recording questions) are not measured.",
+      "Input tokens are the tokens of the answer's tokens list; the rate is those tokens over the request time.",
+      "Only qwen38-27b-jlens-q4 was measured; the Q8 model qwen38-27b-jlens-q8 was not."
+    ]
+  },
+  "hosts": {
+    "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73": {
+      "cppStandard": "C++20",
+      "cpuArchitecture": "x86_64",
+      "cpuLogicalCores": 32,
+      "cpuModel": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "cpuPhysicalCores": 16,
+      "cxxCompiler": "GCC 16.2.0",
+      "gpuArchitecture": "gfx1151",
+      "gpuComputeUnits": 40,
+      "gpuDriver": "amdgpu",
+      "gpuName": "AMD Radeon 8060S Graphics",
+      "gpuPciId": "1002:1586",
+      "kernelRelease": "7.4.0",
+      "memoryTotalBytes": 134303985664,
+      "memoryType": "LPDDR5X (Unified)",
+      "rocmVersion": "10.1.0",
+      "schemaVersion": "1.0.0",
+      "platform": "Strix Halo"
+    }
+  },
+  "engines": {
+    "gufo": {
+      "name": "Gufo",
+      "role": "subject"
+    }
+  },
+  "runs": {
+    "gufo-2026-12-31-bfb658d4-requests": {
+      "engine": "gufo",
+      "version": "bfb658d4fc406042e2bac270613df935a41678f9",
+      "dirty": false,
+      "build": "nix-release",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "39381",
+        "decision",
+        "--model",
+        "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+        "--served-model-name",
+        "bench"
+      ],
+      "notes": [
+        "the model's own requests to /v1/systemone (shape in docs/BENCHMARKS.md), a different ticket number in each text; one at a time, median of 10 after 1 warm-up per row",
+        "per row (input tokens as the response reports them): workload last-4-layers, input_words 32: 41 input tokens, 4 rows; workload last-4-layers, input_words 256: 286 input tokens, 4 rows; workload all-layers-last, input_words 32: 41 input tokens, 64 rows; workload all-layers-last, input_words 256: 286 input tokens, 64 rows; workload all-layers-all-positions, input_words 32: 41 input tokens, 2624 rows; workload all-layers-all-positions, input_words 128: 147 input tokens, 9408 rows"
+      ],
+      "date": "2026-12-31",
+      "host": "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73",
+      "extension": {
+        "name": "qwen38_jlens",
+        "version": "0.1.4",
+        "revision": "05de78dfd4f2272e57169932b78901285d7d8de5"
+      }
+    },
+    "gufo-2026-12-31-bfb658d4-loading": {
+      "engine": "gufo",
+      "version": "bfb658d4fc406042e2bac270613df935a41678f9",
+      "dirty": false,
+      "build": "nix-release",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "34825",
+        "decision",
+        "--model",
+        "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+        "--served-model-name",
+        "bench"
+      ],
+      "notes": [
+        "file cache dropped before each launch; readiness = HTTP 200 on /ready"
+      ],
+      "date": "2026-12-31",
+      "host": "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73",
+      "extension": {
+        "name": "qwen38_jlens",
+        "version": "0.1.4",
+        "revision": "05de78dfd4f2272e57169932b78901285d7d8de5"
+      }
+    },
+    "gufo-2026-12-31-bfb658d4-memory": {
+      "engine": "gufo",
+      "version": "bfb658d4fc406042e2bac270613df935a41678f9",
+      "dirty": false,
+      "build": "nix-release",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "35555",
+        "decision",
+        "--model",
+        "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+        "--served-model-name",
+        "bench"
+      ],
+      "notes": [
+        "peak device-global hipMemGetInfo used (total - free), sampled every 100 ms, minus the use before each row's server started (GiB: all-layers-last 0.01, all-layers-all-positions 0.01)",
+        "three requests of the row's shape after the model loaded (all-layers-last: {\"workload\": \"all-layers-last\", \"input_words\": 256}; all-layers-all-positions: {\"workload\": \"all-layers-all-positions\", \"input_words\": 128})"
+      ],
+      "date": "2026-12-31",
+      "host": "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73",
+      "extension": {
+        "name": "qwen38_jlens",
+        "version": "0.1.4",
+        "revision": "05de78dfd4f2272e57169932b78901285d7d8de5"
+      }
+    }
+  },
+  "suites": [
+    {
+      "id": "requests",
+      "title": "Lens requests",
+      "fixed": {
+        "concurrency": 1
+      },
+      "axes": [
+        "workload",
+        "input_words"
+      ],
+      "metrics": [
+        "request_median_s",
+        "input_tok_s"
+      ],
+      "description": "The extension's own op lens requests to /v1/systemone, one at a time, on a raw text of the given words, top 10 tokens per row; the model has no noul, choice or score questions.",
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "last-4-layers",
+            "input_words": 32
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 0.246277
+            },
+            "input_tok_s": {
+              "value": 166.479273,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "last-4-layers",
+            "input_words": 256
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 0.811888
+            },
+            "input_tok_s": {
+              "value": 352.265319,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "all-layers-last",
+            "input_words": 32
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 2.296535
+            },
+            "input_tok_s": {
+              "value": 17.852986,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "all-layers-last",
+            "input_words": 256
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 9.533073
+            },
+            "input_tok_s": {
+              "value": 30.000819,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "all-layers-all-positions",
+            "input_words": 32
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 3.055549
+            },
+            "input_tok_s": {
+              "value": 13.41821,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "all-layers-all-positions",
+            "input_words": 128
+          },
+          "status": "measured",
+          "metrics": {
+            "request_median_s": {
+              "value": 7.890679
+            },
+            "input_tok_s": {
+              "value": 18.629577,
+              "digits": 0
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-requests"
+        }
+      ]
+    },
+    {
+      "id": "loading",
+      "title": "Loading time",
+      "fixed": {},
+      "axes": [
+        "model_variant"
+      ],
+      "metrics": [
+        "load_ready_s"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "model_variant": "default"
+          },
+          "status": "measured",
+          "metrics": {
+            "load_ready_s": {
+              "value": 5.140643,
+              "digits": 2
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-loading"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Memory occupation",
+      "fixed": {},
+      "axes": [
+        "workload"
+      ],
+      "metrics": [
+        "peak_device_memory_bytes"
+      ],
+      "description": "Peak device memory of the server over a lens request of every layer at the last position (256 words) or at every position (128 words).",
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "all-layers-last"
+          },
+          "status": "measured",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 30889230336
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-memory"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "all-layers-all-positions"
+          },
+          "status": "measured",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 31074885632
+            }
+          },
+          "run": "gufo-2026-12-31-bfb658d4-memory"
+        }
+      ]
+    }
+  ]
+}

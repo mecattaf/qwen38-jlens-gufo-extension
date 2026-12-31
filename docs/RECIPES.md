@@ -141,7 +141,7 @@ python3 -I tools/eval/serve_prompts.py --url http://127.0.0.1:18771 --prompts te
 
 Fill the measured numbers into README, QUALITY and STATUS (relabel `written`/`assumed` claims that ran as `measured`), publish
 from a fresh single-commit history if `git log` names internal hosts or paths (STATUS says whether it does), tag `v0.1.0`, make
-the repository public, compute the digest on a clean clone, write `extensions/qwen38_jlens.json` from `registry/qwen38_jlens.json`,
+the repository public, compute the digest on a clean clone, add the release to the registry's `extensions/qwen38_jlens.json`,
 regenerate `index.json`, run `tools/registry.py check` and `verify qwen38_jlens`, and open one registry pull request that states the
 host dependency (with the host PR link), the stock fallback, the measured gates and what was not run.
 

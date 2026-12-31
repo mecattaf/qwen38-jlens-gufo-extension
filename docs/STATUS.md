@@ -12,12 +12,12 @@ commit and passes. Every claim names its kit job; copies of the job files are un
 
 ## Host dependency
 
-The per-layer lens needs `TextHiddenStateRequest::layers` in Gufo. The change is a pull request,
+The per-layer lens needs `TextHiddenStateRequest::layers` in Gufo. The change was made in
 **[gufo-org/gufo#2001](https://github.com/gufo-org/gufo/pull/2001)** ("feat(ext): select decoder layers for text hidden-state
-encoding"), branch `feat/text-hidden-state-layers` of `mecattaf/gufo`. Its Qwen HIP test passes on the device (below). Two
+encoding"), merged as `ab57b912` and released in Gufo v0.43.0. Its Qwen HIP test passes on the device (below). Two
 host builds were tested:
 
-- **patched:** v0.41.0 with the same commit cherry-picked (`mecattaf/gufo` branch `v0.41.0-hidden-layers`, `f45e00e6`,
+- **patched:** v0.41.0 with the same commit cherry-picked (gufo-org/gufo commit `f45e00e6`,
   Extension API 0.3.77). It serves the full lens.
 - **stock:** Gufo v0.41.0 (`06aea4c2`, API 0.3.76). The extension installs, loads and serves the anchor layer only. Any source
   layer is answered with 400 `invalid_request`, naming gufo-org/gufo#2001.
